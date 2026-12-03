@@ -120,12 +120,11 @@ void test("preview cards show an item's rarity, attunement and effects, not its 
     { label: "Uncommon", tone: "positive" },
     { label: "Requires attunement", tone: "accent" },
   ]);
-  assert.equal(ring?.source, "Homebrew");
+  assert.equal("source" in (ring ?? {}), false, "the page says where an item comes from");
   assert.match(String(ring?.body), /^Your Intelligence score increases by 1/u);
   assert.match(String(ring?.body), /\*\*Effects:\*\*\n\n- /u);
   assert.equal(ring?.more, false);
   const card = (await preview("Cursed Card: Defense", "")).preview;
-  assert.equal(card?.source, "Homebrew · Cursed Cards");
   assert.match(String(card?.body), /\*\*Curse\.\*\*/u);
   const destiny = (await preview("Destiny", "magic-item:hb.destiny")).preview;
   assert.deepEqual(destiny?.tiles, [{ label: "Weight (lb)", value: "0.5" }]);

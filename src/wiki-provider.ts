@@ -241,10 +241,6 @@ export function itemPreview(published: Published, t: Translator): WikiPreview {
     ...(weight ? { tiles: [{ label: line(t("Weight (lb)"), 60), value: weight }] } : {}),
     ...(markdown ? { body: markdown.replace(/[^\P{Cc}\n\t]/gu, " ").slice(0, 12_000) } : {}),
     more: cut,
-    source: line(
-      published.setName ? `${t("Homebrew")} · ${published.setName}` : t("Homebrew"),
-      120,
-    ),
   };
 }
 
