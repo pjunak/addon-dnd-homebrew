@@ -1,5 +1,6 @@
 import type { Translator } from "./catalogs.js";
 import { badge, compactAction, element } from "./fields.js";
+import { createHomebrewIcon } from "./icons.js";
 
 export type KindKey = "item" | "set" | "subclass" | "feat" | "spell" | "species" | "background";
 
@@ -11,8 +12,6 @@ export interface HomebrewKind {
   /** Its heading on the overview. */
   readonly many: string;
   readonly newLabel: string;
-  /** A decorative glyph, as the host's settings and overview headings use. */
-  readonly icon: string;
   readonly about: string;
   /** Sets are not served themselves: they reach play through their items. */
   readonly published: boolean;
@@ -25,7 +24,6 @@ export const homebrewKinds: readonly HomebrewKind[] = [
     one: "Item",
     many: "Items",
     newLabel: "New item",
-    icon: "⚔︎",
     about:
       "A magic item, such as a +1 weapon, a ring of resistance or a wand with a spell. Start from a common kind and change what you need.",
     published: true,
@@ -35,7 +33,6 @@ export const homebrewKinds: readonly HomebrewKind[] = [
     one: "Set",
     many: "Sets",
     newLabel: "New set",
-    icon: "❖",
     about:
       "Items that share their type, rarity, attunement, description or curse, such as a deck of cards.",
     published: false,
@@ -45,7 +42,6 @@ export const homebrewKinds: readonly HomebrewKind[] = [
     one: "Subclass",
     many: "Subclasses",
     newLabel: "New subclass",
-    icon: "⚜︎",
     about: "A class's subclass, with its features by level.",
     published: true,
   },
@@ -54,7 +50,6 @@ export const homebrewKinds: readonly HomebrewKind[] = [
     one: "Feat",
     many: "Feats",
     newLabel: "New feat",
-    icon: "★",
     about: "An origin feat, a general feat, a fighting style or an epic boon.",
     published: true,
   },
@@ -63,7 +58,6 @@ export const homebrewKinds: readonly HomebrewKind[] = [
     one: "Spell",
     many: "Spells",
     newLabel: "New spell",
-    icon: "✶",
     about: "A spell with its stat block, on the spell lists of the classes you choose.",
     published: true,
   },
@@ -72,7 +66,6 @@ export const homebrewKinds: readonly HomebrewKind[] = [
     one: "Species",
     many: "Species",
     newLabel: "New species",
-    icon: "⚘︎",
     about:
       "A species for character creation, with its size, speeds and traits, and lineages to choose from.",
     published: true,
@@ -82,7 +75,6 @@ export const homebrewKinds: readonly HomebrewKind[] = [
     one: "Background",
     many: "Backgrounds",
     newLabel: "New background",
-    icon: "✒︎",
     about:
       "A background for character creation: the abilities it raises, its origin feat, skills, tools and equipment.",
     published: true,
@@ -137,8 +129,9 @@ function kindCard(
   const card = element(document, "article", "hb-kind-tile");
   card.dataset["kind"] = kind.key;
   const head = element(document, "div", "hb-kind-tile-head");
-  const icon = element(document, "span", "hb-kind-icon", kind.icon);
+  const icon = element(document, "span", "hb-kind-icon");
   icon.setAttribute("aria-hidden", "true");
+  icon.append(createHomebrewIcon(document, kind.key));
   const count = element(document, "span", "hb-kind-count", String(summary.count));
   count.setAttribute("aria-label", t("Drafts: {count}", { count: summary.count }));
   head.append(icon, element(document, "h3", "", t(kind.many)), count);
