@@ -48,8 +48,9 @@ D&D Engine ── merges with the Compendium ──► Character Sheets
   their category, published spells the spell lists of their classes, and
   published species and backgrounds the Builder's.
   Neither the Engine nor Character Sheets changes.
-- The add-on also provides a `magic-item` wiki provider: a sheet's rule details
-  for a homebrew item show its text, and `[[Runestone: Ward]]` links in
+- The add-on also provides a `magic-item` wiki provider: hovering a homebrew
+  item on a sheet or in an article shows a preview card (rarity, attunement,
+  weight, description and effects), and `[[Runestone: Ward]]` links in
   campaign articles resolve to the gallery.
 - Install it next to the D&D 2024 Compendium, which supplies the ruleset. This
   add-on never publishes a ruleset.

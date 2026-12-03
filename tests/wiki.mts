@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { translator } from "#web/catalogs";
 import { provideReferences } from "#web/wiki-provider";
 import type { Published } from "#web/model";
 import type { PublishedState } from "#web/repository";
@@ -42,6 +43,7 @@ const resolve = async (...references: [string, string][]): Promise<Response> =>
       references: references.map(([label, hint]) => ({ label, hint })),
     },
     signal,
+    translator,
   )) as Response;
 
 void test("exact homebrew ids resolve for the sheet that holds them, revealed or not", async () => {
@@ -79,6 +81,7 @@ void test("labels and search see only revealed items", async () => {
     cache,
     { contractVersion: "wiki-links.v1", operation: "search", query: "card", limit: 5 },
     signal,
+    translator,
   )) as Response;
   assert.deepEqual(
     search.matches.map((match) => [match.label, match.description, match.hint]),
@@ -96,6 +99,41 @@ void test("malformed wiki requests are refused", async () => {
       references: [{ label: 1, hint: "" }],
     },
     { contractVersion: "wiki-links.v1", operation: "rename" },
+    { contractVersion: "wiki-links.v1", operation: "preview", reference: { label: "x" } },
   ])
-    await assert.rejects(provideReferences(cache, request, signal));
+    await assert.rejects(provideReferences(cache, request, signal, translator));
+});
+
+void test("preview cards show an item's rarity, attunement and effects, not its type line", async () => {
+  const preview = async (label: string, hint: string) =>
+    (await provideReferences(
+      cache,
+      { contractVersion: "wiki-links.v1", operation: "preview", reference: { label, hint } },
+      signal,
+      translator,
+    )) as { contractVersion: string; preview?: Record<string, unknown> };
+  const ring = (await preview("Ring of Wit", "magic-item:hb.ring-of-wit")).preview;
+  assert.equal(ring?.title, "Ring of Wit");
+  assert.equal(ring?.kind, "Magic item");
+  assert.equal(ring?.subtitle, "Ring");
+  assert.deepEqual(ring?.badges, [
+    { label: "Uncommon", tone: "positive" },
+    { label: "Requires attunement", tone: "accent" },
+  ]);
+  assert.equal(ring?.source, "Homebrew");
+  assert.match(String(ring?.body), /^Your Intelligence score increases by 1/u);
+  assert.match(String(ring?.body), /\*\*Effects:\*\*\n\n- /u);
+  assert.equal(ring?.more, false);
+  const card = (await preview("Cursed Card: Defense", "")).preview;
+  assert.equal(card?.source, "Homebrew · Cursed Cards");
+  assert.match(String(card?.body), /\*\*Curse\.\*\*/u);
+  const destiny = (await preview("Destiny", "magic-item:hb.destiny")).preview;
+  assert.deepEqual(destiny?.tiles, [{ label: "Weight (lb)", value: "0.5" }]);
+  // Labels see revealed items only; withdrawn and foreign ids have no card.
+  for (const [label, hint] of [
+    ["Ring of Wit", "magic-item"],
+    ["Trinket", "magic-item:hb.trinket"],
+    ["Fireball", "spell:fireball"],
+  ] as const)
+    assert.deepEqual(await preview(label, hint), { contractVersion: "wiki-links.v1" });
 });

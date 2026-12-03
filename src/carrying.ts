@@ -15,7 +15,7 @@ import { pickerOptions, type References } from "./references.js";
 type Who = "" | "spellcaster" | "classes" | "text";
 
 /** The classes of a requirement with their minimum levels, in order. */
-function classLevels(requirement: AttunementRequirement | undefined): Map<string, number> {
+export function classLevels(requirement: AttunementRequirement | undefined): Map<string, number> {
   const entries =
     requirement === undefined
       ? []

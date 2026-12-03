@@ -1,5 +1,6 @@
 import { defineCatalogElement } from "./catalog-element.js";
 import { defineGalleryElement } from "./gallery-element.js";
+import { translator } from "./catalogs.js";
 import { ReferenceLoader } from "./references.js";
 import { HomebrewRepository } from "./repository.js";
 import { registerRuntime } from "./runtime.js";
@@ -48,7 +49,8 @@ export async function activate(context: AddonContext): Promise<Disposable> {
     }),
     context.ui.bind("homebrew.wiki", {
       kind: "model-provider",
-      provide: (request, { signal }) => provideReferences(references, request, signal),
+      provide: (request, { signal }) =>
+        provideReferences(references, request, signal, () => translator(context.i18n)),
     }),
   ];
   let disposed = false;

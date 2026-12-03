@@ -161,6 +161,7 @@ const ui: AddonContext["ui"] = {
     return { refresh() {}, dispose() {} };
   },
   async showRuleDetails() {},
+  navigate: () => false,
   declarations: () => [],
   bind() {
     return { descriptor: declaration, dispose() {} };

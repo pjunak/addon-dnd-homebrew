@@ -34,7 +34,7 @@
     { "id": "homebrew.sidebar", "surface": "sidebar", "label": "Homebrew", "roles": ["dm"], "order": 220, "config": { "route": "homebrew.route" } },
     { "id": "gallery.route", "surface": "route", "label": "Item Gallery", "roles": ["dm", "player"], "config": { "path": "homebrew-gallery" } },
     { "id": "gallery.sidebar", "surface": "sidebar", "label": "Item Gallery", "roles": ["dm", "player"], "order": 221, "config": { "route": "gallery.route" } },
-    { "id": "homebrew.wiki", "surface": "wiki-kind", "label": "Homebrew items", "roles": ["dm", "player"], "config": { "contractVersion": 1, "kinds": ["magic-item"], "search": true } }
+    { "id": "homebrew.wiki", "surface": "wiki-kind", "label": "Homebrew items", "roles": ["dm", "player"], "config": { "contractVersion": 1, "kinds": ["magic-item"], "search": true, "preview": true } }
   ],
   "collections": [
     { "id": "homebrew_sets", "keyed": true, "visibility": "dm", "schema": "contracts/homebrew-set.schema.json", "schemaVersion": "1.0.0" },
