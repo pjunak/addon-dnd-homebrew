@@ -27,10 +27,14 @@ export function fold(text: string): string {
     .replace(/[\u0300-\u036f]/gu, "")
     .toLowerCase();
 }
-/** Plain text for previews that cannot render Markdown. */
+/** Plain text for previews that cannot render Markdown: links read as their words, tables are left out. */
 export function plainText(markdown: string, limit: number): string {
   return markdown
-    .replace(/[#*_`>\r\n]+/gu, " ")
+    .split(/\r?\n/u)
+    .filter((line) => !line.trimStart().startsWith("|"))
+    .join(" ")
+    .replace(/\[\[([^\]|\\]+)(?:\\?\|[^\]]*)?\]\]/gu, "$1")
+    .replace(/[#*_`>]+/gu, " ")
     .replace(/\s+/gu, " ")
     .trim()
     .slice(0, limit);
