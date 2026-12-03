@@ -157,19 +157,29 @@ function line(value: string, max: number): string {
   const text = value.replace(/[\p{Cc}\s]+/gu, " ").trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
-/** Whole paragraphs up to `max` characters; `cut` when something was left out. */
+const isTable = (block: string): boolean =>
+  block.split("\n").every((row) => row.trimStart().startsWith("|"));
+/**
+ * Whole paragraphs up to `max` characters; `cut` when something was left out.
+ * Tables stay on the page, since a card is read at a glance.
+ */
 function paragraphs(markdown: string, max: number): { body: string; cut: boolean } {
   const kept: string[] = [];
-  let length = 0;
+  let length = 0,
+    tables = false;
   for (const block of markdown.replace(/\r\n/gu, "\n").split(/\n{2,}/u)) {
     const text = block.trim();
     if (!text) continue;
+    if (isTable(text)) {
+      tables = true;
+      continue;
+    }
     if (length + text.length > max)
       return { body: kept.length ? kept.join("\n\n") : `${text.slice(0, max)} …`, cut: true };
     kept.push(text);
     length += text.length + 2;
   }
-  return { body: kept.join("\n\n"), cut: false };
+  return { body: kept.join("\n\n"), cut: tables };
 }
 
 /**

@@ -137,3 +137,35 @@ void test("preview cards show an item's rarity, attunement and effects, not its 
   ] as const)
     assert.deepEqual(await preview(label, hint), { contractVersion: "wiki-links.v1" });
 });
+
+void test("descriptions and cards read links as words and leave tables to the page", async () => {
+  const ring = records[1]!;
+  const text =
+    "Pick [[Fireball|spell]] once.\n\n| d4 | Effect |\n| --- | --- |\n| 1 | Spark |\n\nThen rest.";
+  const tabled: Published = { ...ring, record: { ...ring.record, text } };
+  const only = {
+    get: async () => ({
+      ...state,
+      records: new Map([[tabled.id, { value: tabled, revision: 1 }]]),
+    }),
+  };
+  const call = async (request: unknown) =>
+    (await provideReferences(only, request, signal, translator)) as Response & {
+      preview?: { body?: string; more?: boolean };
+    };
+  const reference = { label: "Ring of Wit", hint: "magic-item:hb.ring-of-wit" };
+  const resolved = await call({
+    contractVersion: "wiki-links.v1",
+    operation: "resolve",
+    references: [reference],
+  });
+  assert.equal(resolved.matches[0]?.description, "Pick Fireball once. Then rest.");
+  const { preview } = await call({
+    contractVersion: "wiki-links.v1",
+    operation: "preview",
+    reference,
+  });
+  assert.match(String(preview?.body), /^Pick \[\[Fireball\|spell\]\] once\.\n\nThen rest\./u);
+  assert.doesNotMatch(String(preview?.body), /Spark/u);
+  assert.equal(preview?.more, true);
+});
