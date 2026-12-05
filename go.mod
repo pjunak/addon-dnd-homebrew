@@ -3,7 +3,7 @@ module github.com/pjunak/addon-dnd-homebrew
 go 1.27.4
 
 require (
-	github.com/pjunak/ttrpg-codex v0.0.0-20261203163706-925570531780
+	github.com/pjunak/ttrpg-codex v0.0.0-20261205185656-cc08600f240a
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	golang.org/x/text v0.42.0
 )

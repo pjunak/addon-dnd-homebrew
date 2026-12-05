@@ -2,8 +2,8 @@ github.com/Masterminds/semver/v3 v3.5.0 h1:kQceYJfbupGfZOKZQg0kou0DgAKhzDg2NZPAw
 github.com/Masterminds/semver/v3 v3.5.0/go.mod h1:4V+yj/TJE1HU9XfppCwVMZq3I84lprf4nC11bSS5beM=
 github.com/dlclark/regexp2 v1.11.0 h1:G/nrcoOa7ZXlpoa/91N3X7mM3r8eIlMBBJZvsz/mxKI=
 github.com/dlclark/regexp2 v1.11.0/go.mod h1:DHkYz0B9wPfa6wondMfaivmHpzrQ3v9q8cnmRbL6yW8=
-github.com/pjunak/ttrpg-codex v0.0.0-20261203163706-925570531780 h1:9ysPF7/QNNqqMKMR/tNwgw/950IkVuonhD0MF8YYfNc=
-github.com/pjunak/ttrpg-codex v0.0.0-20261203163706-925570531780/go.mod h1:OllyiJ6I7kfDYC7WNv6t3xR2pfpw+fvcGVB4/jR4HFA=
+github.com/pjunak/ttrpg-codex v0.0.0-20261205185656-cc08600f240a h1:EduVETNHi9XFmppvMPLwvpV7B7cTSk6G/Td+zLoIv8Y=
+github.com/pjunak/ttrpg-codex v0.0.0-20261205185656-cc08600f240a/go.mod h1:OllyiJ6I7kfDYC7WNv6t3xR2pfpw+fvcGVB4/jR4HFA=
 github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 h1:1EYB5IzjZawrrnELUi78f9fPu57HuXjmddZPjrls/28=
 github.com/santhosh-tekuri/jsonschema/v6 v6.0.3/go.mod h1:JXeL+ps8p7/KNMjDQk3TCwPpBy0wYklyWTfbkIzdIFU=
 golang.org/x/text v0.42.0 h1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=

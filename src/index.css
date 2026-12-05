@@ -900,15 +900,10 @@
   line-height: 1;
 }
 .hb-icon {
-  display: inline-block;
-  width: 1.15em;
-  height: 1.15em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .hb-kind-tile h3 {
   flex: 1 1 auto;

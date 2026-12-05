@@ -27,6 +27,7 @@ import { featCategoryLabels, featEditor, type FeatEditor } from "./feat-editor.j
 import { itemEditor, itemTypes, type ItemEditor } from "./item-editor.js";
 import { fromTemplate, itemTemplates } from "./templates.js";
 import { LiveRefresh } from "./live-refresh.js";
+import { createUiIconSlot } from "./icons.js";
 import { homebrewKinds, overview, type KindKey, type KindSummary } from "./overview.js";
 import {
   bodyPlacements,
@@ -485,7 +486,15 @@ export function defineCatalogElement(generation?: string): string {
           if (!itemSet.playerVisible) head.append(badge(document, t("Hidden"), "muted"));
           // A search shows every match, collapsed or not.
           const collapsed = !query && this.#collapsed.has(itemSet.id);
-          const toggle = element(document, "button", "hb-tree-toggle", collapsed ? "▸" : "▾");
+          const toggle = element(document, "button", "hb-tree-toggle");
+          toggle.append(
+            createUiIconSlot(
+              document,
+              collapsed ? "chevron-right" : "chevron-down",
+              "",
+              collapsed ? "▸" : "▾",
+            ),
+          );
           toggle.type = "button";
           toggle.setAttribute("aria-expanded", String(!collapsed));
           toggle.setAttribute(
