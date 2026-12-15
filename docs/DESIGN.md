@@ -55,8 +55,8 @@ blocker. **Retire** keeps an item served while removing it from the gallery.
 
 ## A form built from the grants schema
 
-Subclass features need the Engine's whole grants vocabulary: 49 grant fields
-and 31 nested definitions. Hand-written controls for each would fall behind
+Subclass features need the Engine's whole grants vocabulary, including
+carrying size increases. Hand-written controls for each would fall behind
 the Engine, so the editor (`src/schema-form.ts`) renders any value from the
 vocabulary's JSON Schema (`src/grants-schema.ts`, a copy of
 `contracts/engine-grants.schema.json`, itself the Engine's): an object shows

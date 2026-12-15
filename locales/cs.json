@@ -495,6 +495,8 @@
       "Skill bonuses": "Bonusy k dovednostem",
       "Skill proficiencies": "Zdatnosti v dovednostech",
       "Speed bonus": "Bonus k rychlosti",
+      "Carrying size increase": "Zvětšení pro výpočet nosnosti",
+      "Extra size categories for carrying capacity. Only the largest increase applies.": "O kolik kategorií velikosti se postava pro výpočet nosnosti zvětší. Platí jen nejvyšší zvýšení.",
       "Conditional speed bonuses": "Podmíněné bonusy k rychlosti",
       "Special speeds": "Zvláštní rychlosti",
       "Spell list": "Seznam kouzel",

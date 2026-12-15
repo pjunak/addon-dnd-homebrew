@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The Engine's grants vocabulary, copied from github.com/pjunak/addon-dnd-engine@v0.0.0-20261021231403-bb1b8cc3d60f contracts/grants.schema.json by tools/engine-grants.mts; do not edit.",
+  "$comment": "The Engine's grants vocabulary, copied from github.com/pjunak/addon-dnd-engine@v0.0.0-20261123221943-03cc68bf6ea3 contracts/grants.schema.json by tools/engine-grants.mts; do not edit.",
   "$defs": {
     "grants": {
       "$defs": {
@@ -744,6 +744,9 @@
               },
               "type": "object"
             },
+            "carryingSizeSteps": {
+              "type": "integer"
+            },
             "castingAbility": {
               "$ref": "#/$defs/grants/$defs/CastingAbilityGrant"
             },
@@ -1459,6 +1462,9 @@
             "type": "integer"
           },
           "type": "object"
+        },
+        "carryingSizeSteps": {
+          "type": "integer"
         },
         "castingAbility": {
           "$ref": "#/$defs/grants/$defs/CastingAbilityGrant"

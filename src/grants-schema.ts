@@ -745,6 +745,9 @@ export const grantsSchema: SchemaNode = {
           },
           "type": "object"
         },
+        "carryingSizeSteps": {
+          "type": "integer"
+        },
         "castingAbility": {
           "$ref": "#/$defs/grants/$defs/CastingAbilityGrant"
         },
@@ -1460,6 +1463,9 @@ export const grantsSchema: SchemaNode = {
         "type": "integer"
       },
       "type": "object"
+    },
+    "carryingSizeSteps": {
+      "type": "integer"
     },
     "castingAbility": {
       "$ref": "#/$defs/grants/$defs/CastingAbilityGrant"
