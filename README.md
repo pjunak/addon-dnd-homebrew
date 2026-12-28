@@ -48,11 +48,13 @@ D&D Engine ── merges with the Compendium ──► Character Sheets
   their category, published spells the spell lists of their classes, and
   published species and backgrounds the Builder's.
   Neither the Engine nor Character Sheets changes.
+- The Compendium lists published homebrew beside its own entries, under the
+  source Homebrew.
 - The add-on also provides a `magic-item` wiki provider: hovering a homebrew
   item on a sheet or in an article shows a preview card (rarity, attunement,
   weight, description and effects), and `[[Runestone: Ward]]` links in
   campaign articles resolve to the gallery.
-- Install it next to the D&D 2024 Compendium, which supplies the ruleset. This
+- Install it next to the D&D 5.5e Compendium, which supplies the ruleset. This
   add-on never publishes a ruleset.
 
 ## Use it
@@ -298,7 +300,7 @@ The permanent add-on namespace is `dnd-homebrew`.
 
 Published records must be player-readable because each player's sheet evaluates
 them with that player's authority. *Visible to players* only controls the
-gallery and wiki search; keep a secret item unpublished until it is handed out.
+gallery, the wiki search and the Compendium's list; keep a secret item unpublished until it is handed out.
 The [design notes](docs/DESIGN.md) explain the publish revision, withdrawal and
 the limits.
 

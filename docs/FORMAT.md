@@ -317,8 +317,12 @@ Publishing combines a set and an item into one Engine `magic-item` record:
 | `characterMechanics` | `complete` when the record has effects, grants, a bonus or a focus, else `narrative`. A text-only item in a set with a condition is `complete` and carries only the condition. |
 | `edition`, `book` | `2024`, `homebrew` |
 
-An item is in the gallery when the item and its set are both visible to
-players and it is not retired.
+An item is in the gallery and the Compendium's list when the item and its set are
+both visible to players and it is not retired. Other published items are served
+with `unlisted: true`.
+
+With any published record the worker also serves the `homebrew` book record that
+names their source.
 
 ## Subclass
 

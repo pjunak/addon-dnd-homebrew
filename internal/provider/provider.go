@@ -71,6 +71,19 @@ type servedRecord struct {
 	value json.RawMessage
 }
 
+// servedItem is a published item as rules sources read it. An item players are
+// not meant to find stays out of the Compendium's list, while a sheet that
+// carries it keeps its rules.
+type servedItem struct {
+	homebrew.Record
+	Unlisted bool `json:"unlisted,omitempty"`
+}
+
+// sourcebook names every record's book. The add-on answers links to its own
+// items, so the Compendium leaves those to it.
+var sourcebook = servedRecord{kind: "book", id: "homebrew", value: json.RawMessage(
+	`{"kind":"book","id":"homebrew","name":"Homebrew","ownLinks":["` + homebrew.RecordKind + `"]}`)}
+
 func New(data DataStore, log io.Writer) (*Handler, error) {
 	if data == nil {
 		return nil, errors.New("add-on data client is required")
@@ -264,7 +277,7 @@ func (handler *Handler) scan(ctx context.Context, meta *workerrpc.Meta) ([]serve
 			if published.Withdrawn {
 				continue
 			}
-			value, err := json.Marshal(published.Record)
+			value, err := json.Marshal(servedItem{Record: published.Record, Unlisted: published.Retired || !published.PlayerVisible})
 			if err != nil {
 				return nil, unavailable("could not encode a published homebrew record")
 			}
@@ -283,6 +296,9 @@ func (handler *Handler) scan(ctx context.Context, meta *workerrpc.Meta) ([]serve
 		if records, err = handler.scanSingle(ctx, meta, records, of); err != nil {
 			return nil, err
 		}
+	}
+	if len(records) > 0 {
+		records = append(records, sourcebook)
 	}
 	return records, nil
 }

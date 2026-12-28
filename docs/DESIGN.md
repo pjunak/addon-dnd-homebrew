@@ -121,7 +121,8 @@ Character sheets evaluate with the viewer's authority, so `homebrew_published`,
 `homebrew_published_spells`, `homebrew_published_species`,
 `homebrew_published_backgrounds` and `homebrew_meta` are public collections.
 Drafts are DM-only. *Visible to players* is presentation: it decides what the
-gallery and wiki search list. An exact `magic-item:hb.<id>` reference resolves regardless, because the sheet
+gallery, the wiki search and the Compendium list. The worker serves a hidden or
+retired item with `unlisted: true`, which keeps it out of the Compendium's list. An exact `magic-item:hb.<id>` reference resolves regardless, because the sheet
 asking already holds the item. A truly secret item stays unpublished.
 
 Public collections are writable by players through the raw data API, like
@@ -194,8 +195,10 @@ collections untouched.
   their ids, so publishing needs no rules data and gives the same text
   everywhere. The Engine skips an origin feat it does not know without a
   message.
-- The wiki provider resolves items only; a homebrew subclass, feat, spell,
-  species or background has no page of its own outside the sheets.
+- The wiki provider resolves items only. The Compendium lists every other
+  published kind beside its own entries and answers links to it. The worker's
+  `homebrew` book record says so with `ownLinks: ["magic-item"]`; without it both
+  add-ons would answer a link to an item and the host would leave it unresolved.
 - If the worker stops, the Engine cannot read its rules sources and character
   editing pauses; saved sheets stay readable. Disable the add-on to remove it
   from the Engine's sources.

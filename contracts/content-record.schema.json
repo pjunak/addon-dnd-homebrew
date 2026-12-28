@@ -14,7 +14,25 @@
         { "$ref": "published-feat.schema.json#/$defs/featRecord" },
         { "$ref": "published-spell.schema.json#/$defs/spellRecord" },
         { "$ref": "published-species.schema.json#/$defs/speciesRecord" },
-        { "$ref": "published-background.schema.json#/$defs/backgroundRecord" }
+        { "$ref": "published-background.schema.json#/$defs/backgroundRecord" },
+        {
+          "$comment": "An item kept out of the Compendium's list: its published record plus the flag.",
+          "type": "object",
+          "required": ["kind", "id", "name", "unlisted"],
+          "properties": { "kind": { "const": "magic-item" }, "unlisted": { "const": true } }
+        },
+        {
+          "$comment": "The one sourcebook every served record belongs to.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "id", "name", "ownLinks"],
+          "properties": {
+            "kind": { "const": "book" },
+            "id": { "const": "homebrew" },
+            "name": { "type": "string" },
+            "ownLinks": { "const": ["magic-item"] }
+          }
+        }
       ]
     }
   }

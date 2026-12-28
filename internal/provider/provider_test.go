@@ -191,6 +191,11 @@ func assertEngineCatalog(t *testing.T, set map[string]any) {
 	}
 }
 
+func items(set map[string]any) int {
+	count, _ := set["kinds"].(map[string]any)["magic-item"].(float64)
+	return int(count)
+}
+
 func TestEmptyBeforeFirstPublish(t *testing.T) {
 	data := newFakeData()
 	handler, err := New(data, nil)
@@ -290,7 +295,7 @@ func TestInvalidDocumentsAreSkipped(t *testing.T) {
 	handler, _ := New(data, &log)
 	set := catalogSet(t, handler)
 	assertEngineCatalog(t, set)
-	if set["recordCount"].(float64) != 2 {
+	if set["kinds"].(map[string]any)["magic-item"].(float64) != 2 {
 		t.Fatalf("served %v records", set["recordCount"])
 	}
 	if !strings.Contains(log.String(), "hb.defense") || !strings.Contains(log.String(), "trinket") {
@@ -313,7 +318,7 @@ func TestCachesUntilRepublished(t *testing.T) {
 
 	publish(t, data, records[2:])
 	second := catalogSet(t, handler)
-	if second["revision"] == first || second["recordCount"].(float64) != float64(len(records)) {
+	if second["revision"] == first || items(second) != len(records) {
 		t.Fatalf("republish not observed: %v", second)
 	}
 	failure := callError(t, handler, "query", `{"setId":"rules","kind":"magic-item","limit":1,"cursor":"`+staleCursor+`"}`)
@@ -333,7 +338,7 @@ func TestRepublishDuringScanIsRetried(t *testing.T) {
 	}
 	handler, _ := New(data, nil)
 	set := catalogSet(t, handler)
-	if set["recordCount"].(float64) != float64(len(records)) {
+	if items(set) != len(records) {
 		t.Fatalf("a scan racing a publish must settle on the later publish: %v", set)
 	}
 }
@@ -380,7 +385,7 @@ func TestWithdrawnRecordsAreNotServed(t *testing.T) {
 	publish(t, data, append([]json.RawMessage{withdrawn}, records[1:]...))
 	var log bytes.Buffer
 	handler, _ := New(data, &log)
-	if count := catalogSet(t, handler)["recordCount"].(float64); count != float64(len(records)-1) {
+	if count := items(catalogSet(t, handler)); count != len(records)-1 {
 		t.Fatalf("served %v records", count)
 	}
 	if failure := callError(t, handler, "get", `{"setId":"rules","kind":"magic-item","id":"hb.defense"}`); failure.Data.Kind != workerrpc.KindNotFound {
@@ -389,6 +394,52 @@ func TestWithdrawnRecordsAreNotServed(t *testing.T) {
 	if log.Len() != 0 {
 		t.Fatalf("a withdrawn record is not a problem: %q", log.String())
 	}
+}
+
+func TestItemsPlayersShouldNotFindAreServedUnlisted(t *testing.T) {
+	data := newFakeData()
+	records := fixtureRecords(t)[:3]
+	retired := strings.Replace(string(records[1]), `"retired": false`, `"retired": true`, 1)
+	hidden := string(records[2])
+	if retired == string(records[1]) || !strings.Contains(hidden, `"playerVisible": false`) {
+		t.Fatal("the fixtures changed")
+	}
+	records[1] = json.RawMessage(retired)
+	publish(t, data, records)
+	handler, _ := New(data, nil)
+	unlisted := map[string]bool{}
+	for _, raw := range call(t, handler, "query", `{"setId":"rules","kind":"magic-item"}`)["records"].([]any) {
+		value := raw.(map[string]any)["value"].(map[string]any)
+		unlisted[value["id"].(string)] = value["unlisted"] == true
+	}
+	if len(unlisted) != 3 || unlisted[idOf(t, records[0])] || !unlisted[idOf(t, records[1])] || !unlisted[idOf(t, records[2])] {
+		t.Fatalf("unlisted %v", unlisted)
+	}
+}
+
+func TestNamesItsSourcebook(t *testing.T) {
+	data := newFakeData()
+	publish(t, data, fixtureRecords(t)[:1])
+	handler, _ := New(data, nil)
+	book := call(t, handler, "get", `{"setId":"rules","kind":"book","id":"homebrew"}`)["record"].(map[string]any)["value"].(map[string]any)
+	if book["name"] != "Homebrew" || len(book["ownLinks"].([]any)) != 1 || book["ownLinks"].([]any)[0] != "magic-item" {
+		t.Fatalf("book %v", book)
+	}
+	item := call(t, handler, "get", `{"setId":"rules","kind":"magic-item","id":"hb.defense"}`)["record"].(map[string]any)["value"].(map[string]any)
+	if item["book"] != book["id"] {
+		t.Fatalf("item book %v", item["book"])
+	}
+}
+
+func idOf(t *testing.T, record json.RawMessage) string {
+	t.Helper()
+	var identity struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(record, &identity); err != nil {
+		t.Fatal(err)
+	}
+	return identity.ID
 }
 
 func fixtureSubclass(t *testing.T) json.RawMessage {
