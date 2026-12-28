@@ -44,7 +44,7 @@ AI assistant:
    only where the rule matches them exactly, and the rest of the rule in
    `text`.
    For a subclass, a feat, a species or a background, also give the writer the Compendium's record
-   schema (`addon-dnd-2024-compendium/data/SCHEMA.md`), which explains the
+   schema (`addon-dnd-5.5e-srd/data/SCHEMA.md`), which explains the
    grants.
 3. Check the file offline from a clone of this repository, and fix every
    problem it names until it prints `VALID`:
@@ -360,7 +360,7 @@ optional `grants`.
 
 `grants` here is the D&D Engine's whole grants vocabulary, the one the
 Compendium's classes, subclasses and features use; its record schema
-(`addon-dnd-2024-compendium/data/SCHEMA.md`) explains each field. The add-on
+(`addon-dnd-5.5e-srd/data/SCHEMA.md`) explains each field. The add-on
 checks grants against the Engine's schema, so a misspelt field or a value of
 the wrong type is refused with its place, such as
 `features[0].grants.resources[0].fixed must be a whole number`. Only the
@@ -486,7 +486,7 @@ Deleting a feat withdraws its document at the next publish, as for items.
 
 [`examples/sample-spells.json`](examples/sample-spells.json) holds a leveled
 spell, a concentration cantrip and a ritual. The fields are the Compendium's
-`spell` record (`addon-dnd-2024-compendium/data/SCHEMA.md`):
+`spell` record (`addon-dnd-5.5e-srd/data/SCHEMA.md`):
 
 | Field | Required | Default | Meaning |
 | --- | --- | --- | --- |
@@ -552,7 +552,7 @@ its document at the next publish, as for items.
 [`examples/sample-species.json`](examples/sample-species.json) holds a species
 with a size choice, lineages and a tool choice, and one with a use and a
 toggle. The fields follow the Compendium's `species` record
-(`addon-dnd-2024-compendium/data/SCHEMA.md`):
+(`addon-dnd-5.5e-srd/data/SCHEMA.md`):
 
 | Field | Required | Default | Meaning |
 | --- | --- | --- | --- |
@@ -622,7 +622,7 @@ the next publish, as for items.
 [`examples/sample-backgrounds.json`](examples/sample-backgrounds.json) holds a
 background with a Compendium feat and a preset feat choice, and one with this
 campaign's origin feat and a tool choice. The fields follow the Compendium's
-`background` record (`addon-dnd-2024-compendium/data/SCHEMA.md`):
+`background` record (`addon-dnd-5.5e-srd/data/SCHEMA.md`):
 
 | Field | Required | Default | Meaning |
 | --- | --- | --- | --- |

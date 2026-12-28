@@ -93,7 +93,7 @@ import { mechanicsEditor, type MechanicsEditor } from "./subclass-editor.js";
 import { fieldLabel } from "./vocabulary.js";
 import type { ContributionContext } from "./sdk.js";
 
-export const catalogElementTag = "dnd-homebrew-catalog";
+const catalogElementTag = "dnd-homebrew-catalog";
 
 type StoredDraft =
   | Stored<ItemSet>
@@ -487,14 +487,7 @@ export function defineCatalogElement(generation?: string): string {
           // A search shows every match, collapsed or not.
           const collapsed = !query && this.#collapsed.has(itemSet.id);
           const toggle = element(document, "button", "hb-tree-toggle");
-          toggle.append(
-            createUiIconSlot(
-              document,
-              collapsed ? "chevron-right" : "chevron-down",
-              "",
-              collapsed ? "▸" : "▾",
-            ),
-          );
+          toggle.append(createUiIconSlot(document, collapsed ? "chevron-right" : "chevron-down"));
           toggle.type = "button";
           toggle.setAttribute("aria-expanded", String(!collapsed));
           toggle.setAttribute(
@@ -1119,9 +1112,11 @@ export function defineCatalogElement(generation?: string): string {
         element(document, "span", "hb-form-status"),
       );
       const legend = element(document, "p", "hb-legend");
+      const typed = element(document, "span", "hb-legend-type", t("type freely"));
+      typed.prepend(createUiIconSlot(document, "edit"), " ");
       legend.append(
         element(document, "span", "hb-legend-pick", t("▾ pick from a list")),
-        element(document, "span", "hb-legend-type", t("✎ type freely")),
+        typed,
         element(document, "span", "hb-legend-depends", t("↳ shown because of the choice above")),
       );
       head.append(heading, element(document, "nav", "hb-section-nav"), legend);

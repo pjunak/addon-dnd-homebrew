@@ -739,12 +739,6 @@ export const grantsSchema: SchemaNode = {
         "attunementLimit": {
           "type": "integer"
         },
-        "bonuses": {
-          "additionalProperties": {
-            "type": "integer"
-          },
-          "type": "object"
-        },
         "carryingSizeSteps": {
           "type": "integer"
         },
@@ -1457,12 +1451,6 @@ export const grantsSchema: SchemaNode = {
     },
     "attunementLimit": {
       "type": "integer"
-    },
-    "bonuses": {
-      "additionalProperties": {
-        "type": "integer"
-      },
-      "type": "object"
     },
     "carryingSizeSteps": {
       "type": "integer"

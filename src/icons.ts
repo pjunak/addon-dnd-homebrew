@@ -15,13 +15,11 @@ export function createUiIconSlot(
   document: Document,
   name: UIIconName,
   className = "",
-  fallbackText = "",
 ): HTMLSpanElement {
   const root = document.createElement("span");
   if (className) root.className = className;
   root.dataset["uiIcon"] = name;
   root.setAttribute("aria-hidden", "true");
-  if (fallbackText) root.textContent = fallbackText;
   return root;
 }
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The Engine's grants vocabulary, copied from github.com/pjunak/addon-dnd-engine@v0.0.0-20261123221943-03cc68bf6ea3 contracts/grants.schema.json by tools/engine-grants.mts; do not edit.",
+  "$comment": "The Engine's grants vocabulary, copied from github.com/pjunak/addon-dnd-engine@v0.0.0-20261228220003-fb6a42435837 contracts/grants.schema.json by tools/engine-grants.mts; do not edit.",
   "$defs": {
     "grants": {
       "$defs": {
@@ -738,12 +738,6 @@
             "attunementLimit": {
               "type": "integer"
             },
-            "bonuses": {
-              "additionalProperties": {
-                "type": "integer"
-              },
-              "type": "object"
-            },
             "carryingSizeSteps": {
               "type": "integer"
             },
@@ -1456,12 +1450,6 @@
         },
         "attunementLimit": {
           "type": "integer"
-        },
-        "bonuses": {
-          "additionalProperties": {
-            "type": "integer"
-          },
-          "type": "object"
         },
         "carryingSizeSteps": {
           "type": "integer"

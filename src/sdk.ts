@@ -4,12 +4,10 @@ export type {
   AddonContext,
   AddonDocument,
   CommitReceipt,
-  DataChange,
   DataHandle as CollectionHandle,
   DataMutation,
   DataSetRevision,
   Disposable,
-  QueryResult,
   ServiceHandle,
   ContributionElementContext as ContributionContext,
 } from "./codex/browser-sdk.js";

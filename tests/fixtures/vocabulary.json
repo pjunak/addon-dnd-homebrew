@@ -247,14 +247,6 @@
    }
   },
   {
-   "name": "bonuses, every part",
-   "grants": {
-    "bonuses": {
-     "example": 2
-    }
-   }
-  },
-  {
    "name": "castingAbility, every part",
    "grants": {
     "castingAbility": {
@@ -365,9 +357,6 @@
          }
         ],
         "attunementLimit": 2,
-        "bonuses": {
-         "example": 2
-        },
         "castingAbility": {},
         "choiceOverrides": [
          {
@@ -1335,12 +1324,6 @@
    }
   },
   {
-   "name": "bonuses of the wrong type",
-   "grants": {
-    "bonuses": "seven"
-   }
-  },
-  {
    "name": "castingAbility of the wrong type",
    "grants": {
     "castingAbility": "seven"
@@ -1842,9 +1825,6 @@
          }
         ],
         "attunementLimit": 2,
-        "bonuses": {
-         "example": 2
-        },
         "castingAbility": {},
         "choiceOverrides": [
          {

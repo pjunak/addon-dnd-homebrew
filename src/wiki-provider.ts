@@ -186,7 +186,7 @@ function paragraphs(markdown: string, max: number): { body: string; cut: boolean
  * The hover card for a published item: rarity and attunement, then its
  * description and what it does on a sheet, as the gallery shows them.
  */
-export function itemPreview(published: Published, t: Translator): WikiPreview {
+function itemPreview(published: Published, t: Translator): WikiPreview {
   const record = published.record;
   const requirement = record.attunementPrerequisites;
   const who = !requirement

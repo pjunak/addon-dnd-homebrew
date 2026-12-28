@@ -17,7 +17,7 @@ import {
 } from "./model.js";
 
 /** Value and English label pairs. */
-export type Options = readonly (readonly [value: string, label: string])[];
+type Options = readonly (readonly [value: string, label: string])[];
 /** Ids the page knows: rule records, or keys this subclass declares. */
 export type Source = "spell" | "class" | "column" | "resource" | "activation" | "choice";
 export interface Offer {
@@ -40,7 +40,6 @@ const labels: Readonly<Record<string, string>> = {
   attackModifiers: "Attack changes",
   attacks: "Attacks",
   attunementLimit: "Attunement limit",
-  bonuses: "Other bonuses",
   carryingSizeSteps: "Carrying size increase",
   castingAbility: "Spellcasting ability",
   choiceOverrides: "Choice overrides",
@@ -249,7 +248,6 @@ const hints: Readonly<Record<string, string>> = {
   attackModifiers: "Changes to computed attacks, such as Martial Arts or Archery.",
   attacks: "Weapons the feature creates, such as Psychic Blades.",
   attunementLimit: "The number of items the character can attune to, if higher.",
-  bonuses: "Not applied; kept for older records.",
   castingAbility: "The ability this feature's spells use.",
   carryingSizeSteps:
     "Extra size categories for carrying capacity. Only the largest increase applies.",
@@ -399,7 +397,6 @@ const keyLabels: Readonly<Record<string, string>> = {
   fromByLevel: "Class level",
   filterByLevel: "Class level",
   options: "Option id",
-  bonuses: "Bonus",
 };
 const valueLabels: Readonly<Record<string, string>> = {
   senses: "Range (ft)",
@@ -410,7 +407,6 @@ const valueLabels: Readonly<Record<string, string>> = {
   fromByLevel: "Options",
   filterByLevel: "Filter",
   options: "Grants",
-  bonuses: "Amount",
 };
 
 /** Fields in the order the editor shows them; the rest follow in schema order. */
@@ -565,7 +561,7 @@ const featOnly = [
 /** Read only from a species' own grants (internal/rules hydrateArmorClass). */
 const speciesOnly = ["acBonus"] as const;
 /** Fields the Engine reads only from items, or not at all. */
-const elsewhere = ["conditions", "bonuses", "unquantifiable_modifiers"] as const;
+const elsewhere = ["conditions", "unquantifiable_modifiers"] as const;
 /** A lineage's choices are never offered, and the schema refuses them and acBonus there. */
 const lineageRefused = ["choices", "acBonus"] as const;
 /** The shared groups without `drop`, with `add` appended to the groups it names. */

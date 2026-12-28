@@ -11,7 +11,7 @@ import type { PublishedState } from "./repository.js";
 import { liveI18n, runtimeFor, type HomebrewRuntime } from "./runtime.js";
 import type { ContributionContext } from "./sdk.js";
 
-export const galleryElementTag = "dnd-homebrew-gallery";
+const galleryElementTag = "dnd-homebrew-gallery";
 
 interface RouteHost {
   readonly locale?: string;

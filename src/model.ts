@@ -51,13 +51,7 @@ export const bodyPlacements = [
 ] as const;
 export const modes = ["set", "add", "minimum", "maximum"] as const;
 export const abilityTargets = ["abilityScore", "abilityCap", "savingThrow"] as const;
-export const plainTargets = [
-  "armorClass",
-  "initiative",
-  "speed",
-  "maxHp",
-  "attunementLimit",
-] as const;
+const plainTargets = ["armorClass", "initiative", "speed", "maxHp", "attunementLimit"] as const;
 export const keyedTargets = ["sense", "resourceMax"] as const;
 /** Spellcasting targets: key is one class's id, or absent for every class. */
 export const classTargets = ["spellAttack", "spellSaveDC"] as const;
@@ -171,10 +165,10 @@ export const collections = {
 export const metaKey = "publish";
 export const idPrefix = "hb.";
 export const maxMarkdown = 20000;
-export const maxEffects = 40;
+const maxEffects = 40;
 export const maxConditionSummary = 2000;
 export const maxWeight = 100000;
-export const baseItemKinds = ["weapon", "armor"] as const;
+const baseItemKinds = ["weapon", "armor"] as const;
 export const weaponCategories = ["simple", "martial"] as const;
 export const weaponRanges = ["melee", "ranged"] as const;
 export const armorTypes = ["light", "medium", "heavy", "shield"] as const;
@@ -190,7 +184,7 @@ export const weaponProperties = [
   "two-handed",
   "versatile",
 ] as const;
-export const maxBaseIds = 20;
+const maxBaseIds = 20;
 export const maxBonus = 5;
 /** What a spellcasting focus's bonus may raise: the Engine's spell effect targets. */
 export const focusTargets = ["spellAttack", "spellSaveDC"] as const;
@@ -219,7 +213,7 @@ export interface GrantResource {
   readonly fixed: number;
   readonly recharge: "short" | "long";
 }
-export type SpellResource = string | { readonly key: string; readonly cost?: number };
+type SpellResource = string | { readonly key: string; readonly cost?: number };
 export interface SpellFilter {
   readonly class?: readonly string[];
   readonly school?: readonly SpellSchool[];
@@ -300,7 +294,7 @@ export interface Container {
   readonly weightless?: true;
 }
 /** One class at a minimum level, as the Engine's prerequisites name it. */
-export type ClassLevel = Readonly<Record<string, number>>;
+type ClassLevel = Readonly<Record<string, number>>;
 /** Who may attune: the subset of the Engine's prerequisites the Compendium uses. */
 export type AttunementRequirement =
   | { readonly spellcaster: true }
@@ -424,12 +418,12 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 /** Unicode code points, the unit JSON Schema maxLength counts. */
 const length = (value: string): number =>
   value.length - (value.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g)?.length ?? 0);
-export function validId(value: unknown): value is string {
+function validId(value: unknown): value is string {
   return (
     typeof value === "string" && value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)
   );
 }
-export function validName(value: unknown, limit = 120): value is string {
+function validName(value: unknown, limit = 120): value is string {
   return (
     typeof value === "string" &&
     value.length > 0 &&
@@ -581,7 +575,7 @@ function choices(value: unknown, vocabulary: readonly string[]): boolean {
   );
 }
 /** A spell from the rules data, or this campaign's own as `hb.<id>`. */
-export function validSpellRef(value: unknown): value is string {
+function validSpellRef(value: unknown): value is string {
   return (
     validId(value) ||
     (typeof value === "string" &&
@@ -769,7 +763,7 @@ function activationProblem(value: unknown): Problem | undefined {
 }
 
 /** A granted condition: the set condition, or a published grants.conditions entry. */
-export function conditionProblem(value: unknown): Problem | undefined {
+function conditionProblem(value: unknown): Problem | undefined {
   const shape = exactFields(value, ["id", "name", "summary"]);
   if (shape) return shape;
   const entry = value as Json;
@@ -968,7 +962,7 @@ export function titleOf(id: string): string {
 }
 
 /** Who may attune, as published text says it after "Requires Attunement by". */
-export function requirementWords(requirement: AttunementRequirement): string {
+function requirementWords(requirement: AttunementRequirement): string {
   if ("spellcaster" in requirement) return "a Spellcaster";
   if ("text" in requirement) return requirement.text;
   const names = (
@@ -1182,7 +1176,7 @@ const itemFields = [
 ] as const;
 const overrideFields = ["itemType", "rarity", "attunement", "bodyPlacements", "weightLb"] as const;
 
-export function exactFields(
+function exactFields(
   value: unknown,
   required: readonly string[],
   optional: readonly string[] = [],
@@ -1533,7 +1527,7 @@ export const resourceGrantSchema = vocabulary("ResourceGrant");
 
 const isLevel = (value: unknown): value is number => isInteger(value, 1, 20);
 /** A summary line: empty, or one line of at most 300 characters. */
-export function excerptProblem(value: unknown): Problem | undefined {
+function excerptProblem(value: unknown): Problem | undefined {
   return value === "" ||
     (typeof value === "string" && length(value) <= 300 && /^\S[^\n\r]*$/u.test(value))
     ? undefined
@@ -1713,7 +1707,7 @@ export function newSubclass(name: string, id: string, classId: string, now: numb
 }
 
 /** A feature's record id: ids hold no dot, so two subclasses never collide. */
-export function featureRecordId(subclassRecordId: string, featureId: string): string {
+function featureRecordId(subclassRecordId: string, featureId: string): string {
   return `${subclassRecordId}.${featureId}`;
 }
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -1880,7 +1874,7 @@ const validCategory = (value: unknown): value is string =>
  * The predicates the Engine evaluates. Anything else needs the DM to waive it
  * on each character there, so drafts may not declare it.
  */
-export function prerequisiteProblem(
+function prerequisiteProblem(
   value: unknown,
   path = "prerequisites",
   depth = 0,
@@ -1957,7 +1951,7 @@ const abilityWords: Readonly<Record<string, string>> = {
   WIS: "Wisdom",
   CHA: "Charisma",
 };
-export const featCategoryNames: Readonly<Record<FeatCategory, string>> = {
+const featCategoryNames: Readonly<Record<FeatCategory, string>> = {
   origin: "Origin Feat",
   general: "General Feat",
   fightingStyle: "Fighting Style Feat",
@@ -2226,7 +2220,7 @@ export interface Spell {
   readonly updatedAt: number;
 }
 /** The Compendium's spell record with an `hb.` id; material only with an M component. */
-export interface SpellRecord {
+interface SpellRecord {
   readonly kind: "spell";
   readonly id: string;
   readonly name: string;
@@ -2689,13 +2683,13 @@ export function newSpecies(name: string, id: string, now: number): Species {
 const movementWords = (movement: Movement): string =>
   movement === "speed" ? "equal to your Speed" : `${movement} feet`;
 /** The record's size: one fixed size, or the sizes a player picks from, "Small or Medium". */
-export const speciesSize = (sizes: readonly string[]): string => sizes.join(" or ");
+const speciesSize = (sizes: readonly string[]): string => sizes.join(" or ");
 
 /**
  * The lines under a species' name, as printed: creature type, size and speed,
  * then darkvision and resistances when it has them.
  */
-export function speciesBlock(
+function speciesBlock(
   species: Pick<
     Species,
     "creatureType" | "sizes" | "speed" | "speeds" | "darkvision" | "resistances"
@@ -2854,8 +2848,8 @@ export function parsePublishedSpecies(value: unknown): PublishedSpecies {
 // step. A background is the Compendium's background record: three abilities to
 // raise, an origin feat, skill and tool proficiencies, and the Engine's grants.
 
-export const maxBackgroundSkills = 4;
-export const maxBackgroundTools = 40;
+const maxBackgroundSkills = 4;
+const maxBackgroundTools = 40;
 export const maxEquipmentLine = 1000;
 export interface Background {
   readonly id: string;
@@ -3025,7 +3019,7 @@ const countWords = ["", "one", "two", "three"] as const;
  * The lines under a background's name, as printed: ability scores, feat,
  * skills, tools and equipment, each when it has them.
  */
-export function backgroundBlock(
+function backgroundBlock(
   background: Pick<
     Background,
     | "abilityScores"
@@ -3251,7 +3245,7 @@ export interface Stored<T> {
   readonly value: T;
   readonly revision: number;
 }
-export interface PublishChange {
+interface PublishChange {
   readonly id: string;
   readonly name: string;
   readonly operation: "add" | "update" | "withdraw";

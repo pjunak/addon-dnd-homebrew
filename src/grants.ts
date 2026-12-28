@@ -150,7 +150,7 @@ function rollText(entry: Advantage, t: Translator): string {
       return t("Death Saving Throws");
   }
 }
-export function describeAdvantage(entry: Advantage, t: Translator): string {
+function describeAdvantage(entry: Advantage, t: Translator): string {
   const roll = rollText(entry, t);
   const text =
     entry.mode === "disadvantage"
@@ -158,7 +158,7 @@ export function describeAdvantage(entry: Advantage, t: Translator): string {
       : t("Advantage on {roll}", { roll });
   return entry.when ? t("{text} ({when})", { text, when: entry.when }) : text;
 }
-export function describeUse(resource: GrantResource, t: Translator): string {
+function describeUse(resource: GrantResource, t: Translator): string {
   const rest = t(rechargeLabels[resource.recharge]);
   return resource.fixed === 1
     ? t("{name}: 1 use per {rest}", { name: resource.name, rest })
@@ -174,11 +174,7 @@ function castText(spell: SpellGrant, uses: readonly GrantResource[], t: Translat
     ? t("with a use of {use}", { use })
     : t("with {cost} uses of {use}", { cost, use });
 }
-export function describeSpell(
-  spell: SpellGrant,
-  uses: readonly GrantResource[],
-  t: Translator,
-): string {
+function describeSpell(spell: SpellGrant, uses: readonly GrantResource[], t: Translator): string {
   const cast = castText(spell, uses, t);
   if (spell.ids) {
     const spells = list(spell.ids.map(spellWords));
@@ -212,7 +208,7 @@ export function describeSpell(
     .filter((part) => part !== "")
     .join(", ");
 }
-export function describeCastingAbility(ability: CastingAbility, t: Translator): string {
+function describeCastingAbility(ability: CastingAbility, t: Translator): string {
   return "fixed" in ability
     ? t("Spellcasting ability: {ability}", { ability: t(abilityNames[ability.fixed] ?? "") })
     : t("Spellcasting ability: the player's choice of {abilities}", {
@@ -240,7 +236,7 @@ function describeModifier(modifier: Modifier, t: Translator): string {
       });
   }
 }
-export function describeActivation(activation: Activation, t: Translator): string {
+function describeActivation(activation: Activation, t: Translator): string {
   const name = activation.condition
     ? `${activation.name} (${activation.condition})`
     : activation.name;
@@ -249,7 +245,7 @@ export function describeActivation(activation: Activation, t: Translator): strin
     changes: activation.modifiers.map((modifier) => describeModifier(modifier, t)).join("; "),
   });
 }
-export function describeCondition(condition: GrantedCondition, t: Translator): string {
+function describeCondition(condition: GrantedCondition, t: Translator): string {
   return t("Condition {name}: one level for each item in effect that gives it", {
     name: condition.name,
   });

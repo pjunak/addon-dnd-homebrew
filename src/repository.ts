@@ -66,7 +66,7 @@ export type DraftCollection =
   | typeof collections.backgrounds;
 
 /** A stored value that failed its checks; it is shown, never silently dropped. */
-export interface Unreadable {
+interface Unreadable {
   readonly collection: string;
   readonly key: string;
   readonly message: string;

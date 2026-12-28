@@ -34,7 +34,7 @@ import {
   type ValueEditor,
 } from "./schema-form.js";
 
-export type Mechanics = Pick<
+type Mechanics = Pick<
   Subclass,
   | "spells"
   | "grants"

@@ -26,7 +26,7 @@ type Kind = "" | BaseItem["kind"];
 type Mode = "ids" | "filter";
 
 /** English labels of the base filter vocabulary, translated where shown. */
-export const gearLabels: Readonly<Record<string, string>> = {
+const gearLabels: Readonly<Record<string, string>> = {
   simple: "Simple",
   martial: "Martial",
   melee: "Melee",
