@@ -262,8 +262,8 @@ exact entry that is wrong; the worker then shows a review of what will change.
 file (by hand or with an AI assistant) and check it offline with
 `go run ./cmd/check-homebrew`.
 
-A host campaign bundle, imported from the same Import Center, can carry
-homebrew drafts beside new characters and locations: see
+A host campaign bundle, chosen on the site's DM page, can carry homebrew drafts
+beside new characters and locations: see
 [In a campaign bundle](docs/FORMAT.md#in-a-campaign-bundle).
 
 ## Data
