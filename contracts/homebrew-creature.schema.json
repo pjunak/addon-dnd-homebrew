@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": false,
+  "required": ["id", "schemaVersion", "name", "playerVisible", "blocks", "updatedAt"],
+  "properties": {
+    "id": { "$ref": "homebrew-common.schema.json#/$defs/id" },
+    "schemaVersion": { "$ref": "homebrew-common.schema.json#/$defs/schemaVersion" },
+    "name": { "$ref": "homebrew-common.schema.json#/$defs/name" },
+    "playerVisible": { "type": "boolean" },
+    "blocks": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/block" } },
+    "updatedAt": { "$ref": "homebrew-common.schema.json#/$defs/updatedAt" }
+  },
+  "$defs": {
+    "block": {
+      "$comment": "One complete stat block; a creature's variants never depend on each other. A line it does not print, such as Gear, is left out.",
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "size", "creatureType", "alignment", "ac", "hp", "speed", "cr", "stats", "text"],
+      "properties": {
+        "id": { "$ref": "homebrew-common.schema.json#/$defs/id" },
+        "name": { "$ref": "homebrew-common.schema.json#/$defs/name" },
+        "size": { "$ref": "#/$defs/size" },
+        "creatureType": { "$ref": "#/$defs/line" },
+        "alignment": { "$ref": "#/$defs/line" },
+        "ac": { "$ref": "#/$defs/ac" },
+        "hp": { "$ref": "#/$defs/line" },
+        "speed": { "$ref": "#/$defs/line" },
+        "cr": { "enum": ["0", "1/8", "1/4", "1/2", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"] },
+        "stats": { "$ref": "#/$defs/stats" },
+        "savingThrows": { "$ref": "#/$defs/line" },
+        "skills": { "$ref": "#/$defs/line" },
+        "vulnerabilities": { "$ref": "#/$defs/line" },
+        "resistances": { "$ref": "#/$defs/line" },
+        "immunities": { "$ref": "#/$defs/line" },
+        "gear": { "$ref": "#/$defs/line" },
+        "senses": { "$ref": "#/$defs/line" },
+        "languages": { "$ref": "#/$defs/line" },
+        "text": { "$ref": "homebrew-common.schema.json#/$defs/markdown" }
+      }
+    },
+    "size": { "enum": ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan", "Medium or Small"] },
+    "ac": { "type": "integer", "minimum": 1, "maximum": 40 },
+    "line": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^\\S(?:.*\\S)?$" },
+    "score": { "type": "integer", "minimum": 1, "maximum": 30 },
+    "stats": {
+      "type": "object", "additionalProperties": false, "required": ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
+      "properties": {
+        "STR": { "$ref": "#/$defs/score" }, "DEX": { "$ref": "#/$defs/score" }, "CON": { "$ref": "#/$defs/score" },
+        "INT": { "$ref": "#/$defs/score" }, "WIS": { "$ref": "#/$defs/score" }, "CHA": { "$ref": "#/$defs/score" }
+      }
+    }
+  }
+}

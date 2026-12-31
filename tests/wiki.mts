@@ -20,6 +20,7 @@ const state: PublishedState = {
   spells: new Map(),
   species: new Map(),
   backgrounds: new Map(),
+  creatures: new Map(),
   meta: undefined,
   unreadable: [],
 };

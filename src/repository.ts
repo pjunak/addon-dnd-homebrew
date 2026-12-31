@@ -3,12 +3,14 @@ import {
   HomebrewError,
   metaKey,
   parseBackground,
+  parseCreature,
   parseFeat,
   parseSet,
   parseItem,
   parseMeta,
   parsePublished,
   parsePublishedBackground,
+  parsePublishedCreature,
   parsePublishedFeat,
   parsePublishedSpecies,
   parsePublishedSpell,
@@ -18,11 +20,13 @@ import {
   parseSubclass,
   type Background,
   type CollectionMutation,
+  type Creature,
   type Feat,
   type Item,
   type ItemSet,
   type Published,
   type PublishedBackground,
+  type PublishedCreature,
   type PublishedFeat,
   type PublishedSpecies,
   type PublishedSpell,
@@ -63,7 +67,8 @@ export type DraftCollection =
   | typeof collections.feats
   | typeof collections.spells
   | typeof collections.species
-  | typeof collections.backgrounds;
+  | typeof collections.backgrounds
+  | typeof collections.creatures;
 
 /** A stored value that failed its checks; it is shown, never silently dropped. */
 interface Unreadable {
@@ -79,6 +84,7 @@ export interface Drafts {
   readonly spells: readonly Stored<Spell>[];
   readonly species: readonly Stored<Species>[];
   readonly backgrounds: readonly Stored<Background>[];
+  readonly creatures: readonly Stored<Creature>[];
   readonly unreadable: readonly Unreadable[];
   readonly dataRevisions: readonly DataSetRevision[];
 }
@@ -89,6 +95,7 @@ export interface PublishedState {
   readonly spells: ReadonlyMap<string, Stored<PublishedSpell>>;
   readonly species: ReadonlyMap<string, Stored<PublishedSpecies>>;
   readonly backgrounds: ReadonlyMap<string, Stored<PublishedBackground>>;
+  readonly creatures: ReadonlyMap<string, Stored<PublishedCreature>>;
   readonly meta: Stored<PublishMeta> | undefined;
   readonly unreadable: readonly Unreadable[];
   /** Present only for a guarded (DM) read; players cannot read set revisions. */
@@ -115,18 +122,20 @@ export class HomebrewRepository {
       ) ?? (() => undefined)
     );
   }
-  /** Reads every set, item, subclass, feat, spell, species and background draft; DM only. */
+  /** Reads every set, item, subclass, feat, spell, species, background and creature draft; DM only. */
   async drafts(signal: AbortSignal): Promise<Drafts> {
     signal = AbortSignal.any([this.#context.signal, signal]);
-    const [sets, items, subclasses, feats, spells, species, backgrounds] = await Promise.all([
-      this.#all(collections.sets, signal, true),
-      this.#all(collections.items, signal, true),
-      this.#all(collections.subclasses, signal, true),
-      this.#all(collections.feats, signal, true),
-      this.#all(collections.spells, signal, true),
-      this.#all(collections.species, signal, true),
-      this.#all(collections.backgrounds, signal, true),
-    ]);
+    const [sets, items, subclasses, feats, spells, species, backgrounds, creatures] =
+      await Promise.all([
+        this.#all(collections.sets, signal, true),
+        this.#all(collections.items, signal, true),
+        this.#all(collections.subclasses, signal, true),
+        this.#all(collections.feats, signal, true),
+        this.#all(collections.spells, signal, true),
+        this.#all(collections.species, signal, true),
+        this.#all(collections.backgrounds, signal, true),
+        this.#all(collections.creatures, signal, true),
+      ]);
     const unreadable: Unreadable[] = [];
     return {
       sets: read(sets.documents, collections.sets, parseSet, unreadable),
@@ -141,6 +150,7 @@ export class HomebrewRepository {
         parseBackground,
         unreadable,
       ),
+      creatures: read(creatures.documents, collections.creatures, parseCreature, unreadable),
       unreadable,
       dataRevisions: [
         sets.dataRevision!,
@@ -150,8 +160,15 @@ export class HomebrewRepository {
         spells.dataRevision!,
         species.dataRevision!,
         backgrounds.dataRevision!,
+        creatures.dataRevision!,
       ],
     };
+  }
+  /** The creature drafts alone, for links to creatures players cannot see yet; DM only. */
+  async creatures(signal: AbortSignal): Promise<readonly Creature[]> {
+    signal = AbortSignal.any([this.#context.signal, signal]);
+    const { documents } = await this.#all(collections.creatures, signal, false);
+    return read(documents, collections.creatures, parseCreature, []).map((entry) => entry.value);
   }
   /** Reads the published records; `guarded` adds set revisions for a publish. */
   async published(signal: AbortSignal, guarded = false): Promise<PublishedState> {
@@ -163,6 +180,7 @@ export class HomebrewRepository {
       spellRecords,
       speciesRecords,
       backgroundRecords,
+      creatureRecords,
       meta,
     ] = await Promise.all([
       this.#all(collections.published, signal, guarded),
@@ -171,6 +189,7 @@ export class HomebrewRepository {
       this.#all(collections.publishedSpells, signal, guarded),
       this.#all(collections.publishedSpecies, signal, guarded),
       this.#all(collections.publishedBackgrounds, signal, guarded),
+      this.#all(collections.publishedCreatures, signal, guarded),
       this.#all(collections.meta, signal, guarded),
     ]);
     const unreadable: Unreadable[] = [];
@@ -205,6 +224,12 @@ export class HomebrewRepository {
       parsePublishedBackground,
       unreadable,
     );
+    const creatures = read(
+      creatureRecords.documents,
+      collections.publishedCreatures,
+      parsePublishedCreature,
+      unreadable,
+    );
     const metas = read(
       meta.documents.filter((document) => document.key === metaKey),
       collections.meta,
@@ -218,6 +243,7 @@ export class HomebrewRepository {
       spells: new Map(spells.map((entry) => [entry.value.id, entry])),
       species: new Map(species.map((entry) => [entry.value.id, entry])),
       backgrounds: new Map(backgrounds.map((entry) => [entry.value.id, entry])),
+      creatures: new Map(creatures.map((entry) => [entry.value.id, entry])),
       meta: metas[0],
       unreadable,
       ...(guarded
@@ -229,6 +255,7 @@ export class HomebrewRepository {
               spellRecords.dataRevision!,
               speciesRecords.dataRevision!,
               backgroundRecords.dataRevision!,
+              creatureRecords.dataRevision!,
               meta.dataRevision!,
             ],
           }
@@ -237,7 +264,7 @@ export class HomebrewRepository {
   }
   async save(
     collection: DraftCollection,
-    value: ItemSet | Item | Subclass | Feat | Spell | Species | Background,
+    value: ItemSet | Item | Subclass | Feat | Spell | Species | Background | Creature,
     expectedRevision: number,
     signal: AbortSignal,
   ): Promise<number> {

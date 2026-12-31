@@ -2,7 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
-import { bodyPlacements, rarities, skills } from "#web/model";
+import {
+  abilities,
+  bodyPlacements,
+  rarities,
+  skills,
+  statBlockLines,
+  statBlockSizes,
+} from "#web/model";
 import { skillName } from "#web/effects";
 import { featTemplates } from "#web/feat-editor";
 import { itemTemplates } from "#web/templates";
@@ -60,6 +67,9 @@ void test("every English message shown in the UI has a Czech translation", async
     ...rarities,
     ...bodyPlacements,
     ...skills.map(skillName),
+    ...abilities,
+    ...statBlockSizes,
+    ...statBlockLines.map(([, label]) => label),
     ...vocabularyWords(),
     ...itemTemplates.flatMap((template) => [template.label, template.hint]),
     ...featTemplates.flatMap((template) => [template.label, template.hint]),

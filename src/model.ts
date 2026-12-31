@@ -1,5 +1,5 @@
 // Stored shapes and rules for item sets, items, subclasses, feats, spells,
-// species, backgrounds and their published records.
+// species, backgrounds, creatures and their published records.
 // internal/homebrew (Go) enforces the same rules for imports and serving; the
 // shared fixtures in tests/fixtures keep the two in step.
 
@@ -161,6 +161,8 @@ export const collections = {
   publishedSpecies: "homebrew_published_species",
   backgrounds: "homebrew_backgrounds",
   publishedBackgrounds: "homebrew_published_backgrounds",
+  creatures: "homebrew_creatures",
+  publishedCreatures: "homebrew_published_creatures",
 } as const;
 export const metaKey = "publish";
 export const idPrefix = "hb.";
@@ -3143,6 +3145,363 @@ export function parsePublishedBackground(value: unknown): PublishedBackground {
   return published;
 }
 
+// --- Creatures ---------------------------------------------------------------
+
+// internal/homebrew/creature.go enforces the same rules through the contracts;
+// the shared fixture tests/fixtures/creatures.json keeps the two in step. A
+// creature holds one or more complete stat blocks, as the SRD prints Goblins
+// with a minion, a warrior and a boss, and each block publishes as the
+// Compendium's monster record. Players can read what is published, so a
+// creature stays a draft until the DM shows it to them.
+
+/** A stat block's size; people come in two, as the SRD prints them. */
+export const statBlockSizes = [...creatureSizes, "Medium or Small"] as const;
+export type StatBlockSize = (typeof statBlockSizes)[number];
+/** Experience points by challenge rating, in rating order. */
+const experience = {
+  "0": 10,
+  "1/8": 25,
+  "1/4": 50,
+  "1/2": 100,
+  "1": 200,
+  "2": 450,
+  "3": 700,
+  "4": 1100,
+  "5": 1800,
+  "6": 2300,
+  "7": 2900,
+  "8": 3900,
+  "9": 5000,
+  "10": 5900,
+  "11": 7200,
+  "12": 8400,
+  "13": 10000,
+  "14": 11500,
+  "15": 13000,
+  "16": 15000,
+  "17": 18000,
+  "18": 20000,
+  "19": 22000,
+  "20": 25000,
+  "21": 33000,
+  "22": 41000,
+  "23": 50000,
+  "24": 62000,
+  "25": 75000,
+  "26": 90000,
+  "27": 105000,
+  "28": 120000,
+  "29": 135000,
+  "30": 155000,
+} as const;
+export type ChallengeRating = keyof typeof experience;
+export const challengeValue = (cr: ChallengeRating): number => {
+  const [whole, part] = cr.split("/");
+  return part === undefined ? Number(whole) : Number(whole) / Number(part);
+};
+export const challengeRatings = (Object.keys(experience) as ChallengeRating[]).sort(
+  (left, right) => challengeValue(left) - challengeValue(right),
+);
+/** The optional lines of a stat block, as printed and in that order. */
+export const statBlockLines = [
+  ["savingThrows", "Saving Throws"],
+  ["skills", "Skills"],
+  ["vulnerabilities", "Vulnerabilities"],
+  ["resistances", "Resistances"],
+  ["immunities", "Immunities"],
+  ["gear", "Gear"],
+  ["senses", "Senses"],
+  ["languages", "Languages"],
+] as const;
+export type StatBlockLine = (typeof statBlockLines)[number][0];
+export const maxStatBlockLine = 300;
+export const maxStatBlocks = 20;
+export type StatBlock = {
+  readonly id: string;
+  readonly name: string;
+  readonly size: StatBlockSize;
+  /** As printed after the size: "Fey (Goblinoid)". */
+  readonly creatureType: string;
+  readonly alignment: string;
+  readonly ac: number;
+  /** "10 (3d6)". */
+  readonly hp: string;
+  /** "30 ft., Fly 60 ft. (hover)". */
+  readonly speed: string;
+  readonly cr: ChallengeRating;
+  readonly stats: Readonly<Record<Ability, number>>;
+  /** Traits and actions, each kind under its own heading. */
+  readonly text: string;
+} & { readonly [Line in StatBlockLine]?: string };
+export interface Creature {
+  readonly id: string;
+  readonly schemaVersion: 1;
+  readonly name: string;
+  readonly playerVisible: boolean;
+  readonly blocks: readonly StatBlock[];
+  readonly updatedAt: number;
+}
+const movements = ["walk", "burrow", "climb", "fly", "swim"] as const;
+export interface MonsterRecord {
+  readonly kind: "monster";
+  readonly id: string;
+  readonly name: string;
+  /** The creature's name, which the Compendium lists its stat blocks under. */
+  readonly group?: string;
+  readonly edition: "2024";
+  readonly book: "homebrew";
+  readonly size: StatBlockSize;
+  readonly creatureType: string;
+  readonly type: string;
+  readonly alignment: string;
+  readonly ac: number;
+  readonly hp: string;
+  readonly speed: string;
+  readonly speeds?: Readonly<Partial<Record<(typeof movements)[number], number>>>;
+  readonly stats: Readonly<Record<Ability, number>>;
+  readonly cr: string;
+  readonly crValue: number;
+  readonly traits: readonly { readonly name: string; readonly text: string }[];
+  readonly text: string;
+}
+/** One served creature; withdrawn without its records when hidden again or deleted. */
+export interface PublishedCreature {
+  readonly id: string;
+  readonly schemaVersion: 1;
+  readonly creatureId: string;
+  readonly withdrawn: boolean;
+  readonly records: readonly MonsterRecord[];
+}
+
+const blockLines = ["creatureType", "alignment", "hp", "speed"] as const;
+const lineProblem = problem(
+  "Give the type, alignment, hit points and speed, each on one line of at most {count} characters.",
+  { count: maxStatBlockLine },
+);
+/** The rules a draft's block and a served record share. */
+function statsProblem(value: Json): Problem | undefined {
+  if (!oneOf(statBlockSizes, value["size"])) return problem("Choose a size.");
+  if (!blockLines.every((field) => validName(value[field], maxStatBlockLine))) return lineProblem;
+  if (!isInteger(value["ac"], 1, 40))
+    return problem("The Armor Class is a whole number from 1 to 40.");
+  const stats = value["stats"];
+  if (
+    exactFields(stats, abilities) ||
+    !abilities.every((ability) => isInteger((stats as Json)[ability], 1, 30))
+  )
+    return problem("Each ability score is a whole number from 1 to 30.");
+  return validMarkdown(value["text"])
+    ? undefined
+    : problem("Descriptions are limited to {count} characters.", { count: maxMarkdown });
+}
+function statBlockProblem(value: unknown): Problem | undefined {
+  const shape = exactFields(
+    value,
+    ["id", "name", "size", "creatureType", "alignment", "ac", "hp", "speed", "cr", "stats", "text"],
+    statBlockLines.map(([field]) => field),
+  );
+  if (shape) return shape;
+  const block = value as Json;
+  if (!validId(block["id"])) return problem("The id must be lowercase words joined by hyphens.");
+  if (!validName(block["name"]))
+    return problem("Give the stat block a one-line name of at most 120 characters.");
+  if (!oneOf(challengeRatings, block["cr"])) return problem("Choose a challenge rating.");
+  for (const [field, label] of statBlockLines)
+    if (block[field] !== undefined && !validName(block[field], maxStatBlockLine))
+      return problem("{field} is one line of at most {count} characters.", {
+        field: label,
+        count: maxStatBlockLine,
+      });
+  return statsProblem(block);
+}
+export function creatureProblem(value: Creature): Problem | undefined {
+  if (value.schemaVersion !== 1) return problem("Unsupported creature version.");
+  if (!validId(value.id)) return problem("The id must be lowercase words joined by hyphens.");
+  if (!validName(value.name))
+    return problem("Give the creature a one-line name of at most 120 characters.");
+  if (
+    typeof value.playerVisible !== "boolean" ||
+    !Number.isSafeInteger(value.updatedAt) ||
+    value.updatedAt < 0
+  )
+    return problem("The creature is malformed.");
+  const blocks = value.blocks as unknown;
+  if (!Array.isArray(blocks) || blocks.length === 0 || blocks.length > maxStatBlocks)
+    return problem("A creature has 1 to {count} stat blocks.", { count: maxStatBlocks });
+  for (const [index, block] of blocks.entries()) {
+    const failure = statBlockProblem(block);
+    if (failure) return problem("Stat block {position}: {problem}", positioned(index + 1, failure));
+  }
+  if (!distinct((blocks as StatBlock[]).map((block) => block.id)))
+    return problem("Each stat block needs its own id.");
+  return undefined;
+}
+/** Checks an untrusted value as a stored creature draft and returns it. */
+export function parseCreature(value: unknown): Creature {
+  const failure =
+    exactFields(value, ["id", "schemaVersion", "name", "playerVisible", "blocks", "updatedAt"]) ??
+    creatureProblem(value as unknown as Creature);
+  if (failure) throw new HomebrewError(failure.text, failure.params);
+  return value as unknown as Creature;
+}
+export function newStatBlock(name: string, id: string): StatBlock {
+  return {
+    id,
+    name,
+    size: "Medium",
+    creatureType: "Humanoid",
+    alignment: "Neutral",
+    ac: 12,
+    hp: "11 (2d8 + 2)",
+    speed: "30 ft.",
+    cr: "1/4",
+    stats: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+    senses: "Passive Perception 10",
+    languages: "Common",
+    text: "",
+  };
+}
+export function newCreature(name: string, id: string, now: number): Creature {
+  return {
+    id,
+    schemaVersion: 1,
+    name,
+    playerVisible: false,
+    blocks: [newStatBlock(name, id)],
+    updatedAt: now,
+  };
+}
+
+/** A challenge rating as a stat block prints it: "1/4 (XP 50; PB +2)". */
+export function printedChallenge(cr: ChallengeRating): string {
+  const bonus = 2 + Math.floor(Math.max(0, challengeValue(cr) - 1) / 4);
+  return `${cr} (XP ${experience[cr].toLocaleString("en-US")}; PB +${bonus})`;
+}
+/** The distances of a speed line, "30 ft., Fly 60 ft. (hover)", in feet. */
+export function speedsOf(line: string): MonsterRecord["speeds"] {
+  const speeds: Partial<Record<(typeof movements)[number], number>> = {};
+  for (const part of line.split(/[,;]/u)) {
+    const match = /^\s*(?:(walk|burrow|climb|fly|swim)\s+)?(\d{1,4})\s*(?:ft|feet)/iu.exec(part);
+    const movement = (match?.[1]?.toLowerCase() ?? "walk") as (typeof movements)[number];
+    if (match && speeds[movement] === undefined && Number(match[2]) <= 1000)
+      speeds[movement] = Number(match[2]);
+  }
+  return Object.keys(speeds).length > 0 ? speeds : undefined;
+}
+/** The monster records the Compendium lists, one for each stat block. */
+export function flattenCreature(creature: Creature): PublishedCreature {
+  const id = idPrefix + creature.id;
+  // A single block under the creature's own name needs no group, as in the SRD.
+  const grouped = creature.blocks.length > 1 || creature.blocks[0]?.name !== creature.name;
+  return {
+    id,
+    schemaVersion: 1,
+    creatureId: creature.id,
+    withdrawn: false,
+    records: creature.blocks.map((block): MonsterRecord => {
+      const speeds = speedsOf(block.speed);
+      return {
+        kind: "monster",
+        id: `${id}.${block.id}`,
+        name: block.name,
+        ...(grouped ? { group: creature.name } : {}),
+        edition: "2024",
+        book: "homebrew",
+        size: block.size,
+        creatureType: block.creatureType,
+        type: `${block.size} ${block.creatureType}`,
+        alignment: block.alignment,
+        ac: block.ac,
+        hp: block.hp,
+        speed: block.speed,
+        ...(speeds ? { speeds } : {}),
+        stats: { ...block.stats },
+        cr: printedChallenge(block.cr),
+        crValue: challengeValue(block.cr),
+        traits: statBlockLines.flatMap(([field, name]) => {
+          const text = block[field];
+          return text ? [{ name, text }] : [];
+        }),
+        text: block.text.trim(),
+      };
+    }),
+  };
+}
+/** Players read this collection, so a hidden creature leaves nothing in it but its id. */
+export function withdrawnCreature(published: PublishedCreature): PublishedCreature {
+  return { ...published, withdrawn: true, records: [] };
+}
+/** Checks an untrusted value as a published creature and returns it. */
+export function parsePublishedCreature(value: unknown): PublishedCreature {
+  const shape = exactFields(value, ["id", "schemaVersion", "creatureId", "withdrawn", "records"]);
+  if (shape) throw new HomebrewError(shape.text, shape.params);
+  const published = value as PublishedCreature;
+  const records = published.records as unknown;
+  const validRecord = (record: unknown): boolean => {
+    if (
+      exactFields(
+        record,
+        [
+          "kind",
+          "id",
+          "name",
+          "edition",
+          "book",
+          "size",
+          "creatureType",
+          "type",
+          "alignment",
+          "ac",
+          "hp",
+          "speed",
+          "stats",
+          "cr",
+          "crValue",
+          "traits",
+          "text",
+        ],
+        ["group", "speeds"],
+      )
+    )
+      return false;
+    const served = record as Json;
+    const traits = served["traits"];
+    return (
+      served["kind"] === "monster" &&
+      served["edition"] === "2024" &&
+      served["book"] === "homebrew" &&
+      typeof served["id"] === "string" &&
+      served["id"].startsWith(`${published.id}.`) &&
+      validId(served["id"].slice(published.id.length + 1)) &&
+      validName(served["name"]) &&
+      (served["group"] === undefined || validName(served["group"])) &&
+      validName(served["type"], 320) &&
+      validName(served["cr"], maxStatBlockLine) &&
+      typeof served["crValue"] === "number" &&
+      Array.isArray(traits) &&
+      traits.every(
+        (trait) =>
+          exactFields(trait, ["name", "text"]) === undefined &&
+          validName((trait as Json)["name"]) &&
+          validName((trait as Json)["text"], maxStatBlockLine),
+      ) &&
+      statsProblem(served) === undefined
+    );
+  };
+  const valid =
+    published.schemaVersion === 1 &&
+    validId(published.creatureId) &&
+    published.id === idPrefix + published.creatureId &&
+    typeof published.withdrawn === "boolean" &&
+    Array.isArray(records) &&
+    records.length <= maxStatBlocks &&
+    (records.length === 0) === published.withdrawn &&
+    records.every(validRecord) &&
+    distinct(records.map((record: MonsterRecord) => record.id));
+  if (!valid) throw new HomebrewError("A published creature is invalid.");
+  return published;
+}
+
 // --- Publishing ------------------------------------------------------------
 
 /** Set defaults, per-item overrides and the item's own text, as one record. */
@@ -3306,7 +3665,7 @@ export function draftDeletes(
 }
 
 export interface PublishPlan {
-  /** `itemId` names the draft: an item, a subclass, a feat, a spell, a species or a background. */
+  /** `itemId` names the draft: an item, a subclass, a feat, a spell, a species, a background or a creature. */
   readonly problems: readonly { readonly itemId: string; readonly problem: Problem }[];
   readonly changes: readonly PublishChange[];
   readonly mutations: readonly CollectionMutation[];
@@ -3334,6 +3693,8 @@ export function planPublish(
   publishedSpecies: ReadonlyMap<string, Stored<PublishedSpecies>> = new Map(),
   backgrounds: readonly Background[] = [],
   publishedBackgrounds: ReadonlyMap<string, Stored<PublishedBackground>> = new Map(),
+  creatures: readonly Creature[] = [],
+  publishedCreatures: ReadonlyMap<string, Stored<PublishedCreature>> = new Map(),
 ): PublishPlan {
   const bySet = new Map(sets.map((entry) => [entry.id, entry]));
   const problems: { itemId: string; problem: Problem }[] = [];
@@ -3386,56 +3747,17 @@ export function planPublish(
     put(id, { ...current.value, withdrawn: true }, current.revision);
     changes.push({ id, name: current.value.record.name, operation: "withdraw" });
   }
-  const desiredSubclasses = new Map<string, PublishedSubclass>();
-  for (const subclass of subclasses) {
-    const failure = subclassProblem(subclass);
-    if (failure) problems.push({ itemId: subclass.id, problem: failure });
-    else desiredSubclasses.set(idPrefix + subclass.id, flattenSubclass(subclass));
-  }
-  const putSubclass = (key: string, value: unknown, expectedRevision: number): void => {
-    mutations.push({
-      operation: "put",
-      kind: "collection",
-      dataId: collections.publishedSubclasses,
-      key,
-      expectedRevision,
-      value,
-    });
-  };
-  const nameOf = (published: PublishedSubclass): string =>
-    typeof published.records[0]?.["name"] === "string"
-      ? published.records[0]["name"]
-      : published.id;
-  for (const [id, value] of [...desiredSubclasses].sort(([left], [right]) =>
-    compare(left, right),
-  )) {
-    const current = publishedSubclasses.get(id);
-    if (current && canonical(current.value) === canonical(value)) continue;
-    putSubclass(id, value, current?.revision ?? 0);
-    changes.push({
-      id,
-      name: nameOf(value),
-      operation: current && !current.value.withdrawn ? "update" : "add",
-    });
-  }
-  for (const [id, current] of [...publishedSubclasses].sort(([left], [right]) =>
-    compare(left, right),
-  )) {
-    if (desiredSubclasses.has(id) || current.value.withdrawn) continue;
-    putSubclass(id, { ...current.value, withdrawn: true }, current.revision);
-    changes.push({ id, name: nameOf(current.value), operation: "withdraw" });
-  }
-  /** Puts and withdrawals for a kind that publishes one record per draft; returns how many it serves. */
-  const planRecords = <
-    D extends { readonly id: string },
-    P extends { readonly withdrawn: boolean; readonly record: { readonly name?: unknown } },
-  >(
+  /** Puts and withdrawals for one kind of draft; returns how many records it serves. */
+  const planKind = <D extends { readonly id: string }, P extends { readonly withdrawn: boolean }>(
     drafts: readonly D[],
     current: ReadonlyMap<string, Stored<P>>,
     collection: string,
     check: (draft: D) => Problem | undefined,
     publish: (draft: D) => P,
-  ): number => {
+    nameOf: (published: P) => string,
+    /** The served form of a deleted or hidden draft. */
+    withdraw: (published: P) => P = (value) => ({ ...value, withdrawn: true }),
+  ): Map<string, P> => {
     const wanted = new Map<string, P>();
     for (const draft of drafts) {
       const failure = check(draft);
@@ -3458,20 +3780,47 @@ export function planPublish(
       putRecord(id, value, stored?.revision ?? 0);
       changes.push({
         id,
-        name: String(value.record.name),
+        name: nameOf(value),
         operation: stored && !stored.value.withdrawn ? "update" : "add",
       });
     }
     for (const [id, stored] of [...current].sort(([left], [right]) => compare(left, right))) {
       if (wanted.has(id) || stored.value.withdrawn) continue;
-      putRecord(id, { ...stored.value, withdrawn: true }, stored.revision);
-      changes.push({ id, name: String(stored.value.record.name), operation: "withdraw" });
+      putRecord(id, withdraw(stored.value), stored.revision);
+      changes.push({ id, name: nameOf(stored.value), operation: "withdraw" });
     }
-    return wanted.size;
+    return wanted;
   };
+  const planRecords = <
+    D extends { readonly id: string },
+    P extends { readonly withdrawn: boolean; readonly record: { readonly name?: unknown } },
+  >(
+    drafts: readonly D[],
+    current: ReadonlyMap<string, Stored<P>>,
+    collection: string,
+    check: (draft: D) => Problem | undefined,
+    publish: (draft: D) => P,
+  ): number =>
+    planKind(drafts, current, collection, check, publish, (value) => String(value.record.name))
+      .size;
+  const recordsIn = (
+    wanted: ReadonlyMap<string, { readonly records: readonly unknown[] }>,
+  ): number => [...wanted.values()].reduce((total, value) => total + value.records.length, 0);
   const recordCount =
     desired.size +
-    [...desiredSubclasses.values()].reduce((total, value) => total + value.records.length, 0) +
+    recordsIn(
+      planKind(
+        subclasses,
+        publishedSubclasses,
+        collections.publishedSubclasses,
+        subclassProblem,
+        flattenSubclass,
+        (value) => {
+          const name = value.records[0]?.["name"];
+          return typeof name === "string" ? name : value.id;
+        },
+      ),
+    ) +
     planRecords(feats, publishedFeats, collections.publishedFeats, featProblem, flattenFeat) +
     planRecords(spells, publishedSpells, collections.publishedSpells, spellProblem, flattenSpell) +
     planRecords(
@@ -3487,6 +3836,18 @@ export function planPublish(
       collections.publishedBackgrounds,
       backgroundProblem,
       flattenBackground,
+    ) +
+    recordsIn(
+      planKind(
+        // A creature reaches the rules data only while players may see it.
+        creatures.filter((creature) => creature.playerVisible),
+        publishedCreatures,
+        collections.publishedCreatures,
+        creatureProblem,
+        flattenCreature,
+        (value) => value.records[0]?.group ?? value.records[0]?.name ?? value.id,
+        withdrawnCreature,
+      ),
     );
   if (mutations.length > 0)
     mutations.push({
@@ -3575,6 +3936,7 @@ const backgroundDefaults: Record<string, unknown> = {
   equipment: "",
   text: "",
 };
+const creatureDefaults: Record<string, unknown> = { playerVisible: false };
 const subclassDefaults: Record<string, unknown> = {
   text: "",
   excerpt: "",
@@ -3583,7 +3945,8 @@ const subclassDefaults: Record<string, unknown> = {
   tableColumns: [],
   features: [],
 };
-type DraftKind = "set" | "item" | "subclass" | "feat" | "spell" | "species" | "background";
+type DraftKind =
+  "set" | "item" | "subclass" | "feat" | "spell" | "species" | "background" | "creature";
 /** Optional objects `{}` clears in an import; a cleared field takes its partner. */
 const clearable: Readonly<Record<DraftKind, readonly string[]>> = {
   set: ["condition"],
@@ -3593,6 +3956,7 @@ const clearable: Readonly<Record<DraftKind, readonly string[]>> = {
   spell: [],
   species: ["grants"],
   background: ["grants", "originFeatChoices"],
+  creature: [],
 };
 const partners: Readonly<Record<string, string>> = { spellcasting: "progression" };
 
@@ -3611,11 +3975,12 @@ export function planImport(
   storedSpells: ReadonlyMap<string, Stored<unknown>> = new Map(),
   storedSpecies: ReadonlyMap<string, Stored<unknown>> = new Map(),
   storedBackgrounds: ReadonlyMap<string, Stored<unknown>> = new Map(),
+  storedCreatures: ReadonlyMap<string, Stored<unknown>> = new Map(),
 ): ImportPlan {
   const unknownField = exactFields(
     document,
     ["format", "schemaVersion", "sets", "items"],
-    ["generatedAt", "mode", "subclasses", "feats", "spells", "species", "backgrounds"],
+    ["generatedAt", "mode", "subclasses", "feats", "spells", "species", "backgrounds", "creatures"],
   );
   if (unknownField)
     throw new HomebrewError("The document is invalid: {problem}", {
@@ -3635,7 +4000,8 @@ export function planImport(
     incomingFeats = source["feats"] ?? [],
     incomingSpells = source["spells"] ?? [],
     incomingSpecies = source["species"] ?? [],
-    incomingBackgrounds = source["backgrounds"] ?? [];
+    incomingBackgrounds = source["backgrounds"] ?? [],
+    incomingCreatures = source["creatures"] ?? [];
   if (
     !Array.isArray(incomingSets) ||
     !Array.isArray(incomingItems) ||
@@ -3643,7 +4009,8 @@ export function planImport(
     !Array.isArray(incomingFeats) ||
     !Array.isArray(incomingSpells) ||
     !Array.isArray(incomingSpecies) ||
-    !Array.isArray(incomingBackgrounds)
+    !Array.isArray(incomingBackgrounds) ||
+    !Array.isArray(incomingCreatures)
   )
     throw new HomebrewError("The document needs sets and items lists.");
   if (
@@ -3653,7 +4020,8 @@ export function planImport(
       incomingFeats.length +
       incomingSpells.length +
       incomingSpecies.length +
-      incomingBackgrounds.length >
+      incomingBackgrounds.length +
+      incomingCreatures.length >
     2000
   )
     throw new HomebrewError("An import holds at most 2000 entries.");
@@ -3776,6 +4144,17 @@ export function planImport(
     seen.add(`background:${value.id}`);
     add(collections.backgrounds, value.id, value.name, value, existing);
   }
+  for (const [index, raw] of incomingCreatures.entries()) {
+    const at = `creatures[${index}]`;
+    const existing = storedCreatures.get(entryId(raw));
+    const value = guarded(at, () =>
+      parseCreature(normalize(raw, existing, creatureDefaults, "creature", now)),
+    );
+    if (seen.has(`creature:${value.id}`))
+      throw new HomebrewError("{at}: creature {id} appears twice.", { at, id: value.id });
+    seen.add(`creature:${value.id}`);
+    add(collections.creatures, value.id, value.name, value, existing);
+  }
   if (mode === "replace")
     for (const [collection, stored, prefix] of [
       [collections.sets, storedSets, "set:"],
@@ -3785,6 +4164,7 @@ export function planImport(
       [collections.spells, storedSpells, "spell:"],
       [collections.species, storedSpecies, "species:"],
       [collections.backgrounds, storedBackgrounds, "background:"],
+      [collections.creatures, storedCreatures, "creature:"],
     ] as const)
       for (const id of [...stored.keys()].sort(compare)) {
         if (seen.has(prefix + id)) continue;
@@ -3810,7 +4190,7 @@ export function planImport(
         count: mutations.length,
       },
     );
-  // Sets, their items, subclasses, feats, spells, species, then backgrounds; each by id.
+  // Sets, their items, subclasses, feats, spells, species, backgrounds, then creatures; each by id.
   const order: readonly string[] = [
     collections.sets,
     collections.items,
@@ -3819,6 +4199,7 @@ export function planImport(
     collections.spells,
     collections.species,
     collections.backgrounds,
+    collections.creatures,
   ];
   const rank = (change: ImportChange): number => order.indexOf(change.collection);
   changes.sort((left, right) => rank(left) - rank(right) || compare(left.id, right.id));
@@ -3881,6 +4262,7 @@ export function exportDocument(
   spells: readonly Spell[] = [],
   species: readonly Species[] = [],
   backgrounds: readonly Background[] = [],
+  creatures: readonly Creature[] = [],
 ): unknown {
   return {
     format: importFormat,
@@ -3894,6 +4276,7 @@ export function exportDocument(
     spells: [...spells].sort((left, right) => compare(left.id, right.id)),
     species: [...species].sort((left, right) => compare(left.id, right.id)),
     backgrounds: [...backgrounds].sort((left, right) => compare(left.id, right.id)),
+    creatures: [...creatures].sort((left, right) => compare(left.id, right.id)),
   };
 }
 

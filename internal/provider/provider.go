@@ -1,5 +1,5 @@
 // Package provider serves published homebrew records (magic items, subclasses
-// with their features, feats, spells, species and backgrounds) as the dnd5e.rules-data v3 content
+// with their features, feats, spells, species, backgrounds and creatures) as the dnd5e.rules-data v3 content
 // contract. The D&D Engine merges every compatible provider, so the records
 // appear in character sheets next to the compendium's.
 //
@@ -288,9 +288,11 @@ func (handler *Handler) scan(ctx context.Context, meta *workerrpc.Meta) ([]serve
 		}
 		cursor = page.NextCursor
 	}
-	records, err := handler.scanSubclasses(ctx, meta, records)
-	if err != nil {
-		return nil, err
+	var err error
+	for _, of := range groups {
+		if records, err = handler.scanGroup(ctx, meta, records, of); err != nil {
+			return nil, err
+		}
 	}
 	for _, of := range singles {
 		if records, err = handler.scanSingle(ctx, meta, records, of); err != nil {
@@ -303,39 +305,58 @@ func (handler *Handler) scan(ctx context.Context, meta *workerrpc.Meta) ([]serve
 	return records, nil
 }
 
-// scanSubclasses adds each published subclass's subclass and feature records.
-// A document that fails its contract is skipped as a whole, so a subclass is
+// group is a kind that publishes several records per document: a subclass with
+// its features, a creature with its stat blocks.
+type group struct {
+	collection string
+	label      string
+	decode     func([]byte) (id string, withdrawn bool, records []json.RawMessage, err error)
+}
+
+var groups = []group{
+	{homebrew.PublishedSubclassesCollection, "subclass", func(body []byte) (string, bool, []json.RawMessage, error) {
+		published, err := homebrew.DecodePublishedSubclass(body)
+		return published.ID, published.Withdrawn, published.Records, err
+	}},
+	{homebrew.PublishedCreaturesCollection, "creature", func(body []byte) (string, bool, []json.RawMessage, error) {
+		published, err := homebrew.DecodePublishedCreature(body)
+		return published.ID, published.Withdrawn, published.Records, err
+	}},
+}
+
+// scanGroup adds the records of each published document of one such kind. A
+// document that fails its contract is skipped as a whole, so a subclass is
 // never served without its features.
-func (handler *Handler) scanSubclasses(ctx context.Context, meta *workerrpc.Meta, records []servedRecord) ([]servedRecord, error) {
+func (handler *Handler) scanGroup(ctx context.Context, meta *workerrpc.Meta, records []servedRecord, of group) ([]servedRecord, error) {
 	cursor := ""
 	for {
-		page, err := handler.data.Query(ctx, meta, workerrpc.AddonDataQuery{Reference: reference(homebrew.PublishedSubclassesCollection), Cursor: cursor, Limit: 200})
+		page, err := handler.data.Query(ctx, meta, workerrpc.AddonDataQuery{Reference: reference(of.collection), Cursor: cursor, Limit: 200})
 		if err != nil {
 			return nil, dataFailure(ctx, err)
 		}
 		for _, document := range page.Documents {
-			published, err := homebrew.DecodePublishedSubclass(document.Value)
-			if err == nil && document.Key != published.ID {
-				err = fmt.Errorf("key %q does not match record %q", document.Key, published.ID)
+			id, withdrawn, published, err := of.decode(document.Value)
+			if err == nil && document.Key != id {
+				err = fmt.Errorf("key %q does not match record %q", document.Key, id)
 			}
 			if err != nil {
-				fmt.Fprintf(handler.log, "dnd-homebrew: not serving published subclass %q: %v\n", document.Key, err)
+				fmt.Fprintf(handler.log, "dnd-homebrew: not serving published %s %q: %v\n", of.label, document.Key, err)
 				continue
 			}
-			if published.Withdrawn {
+			if withdrawn {
 				continue
 			}
-			for _, raw := range published.Records {
+			for _, raw := range published {
 				var identity struct {
 					Kind string `json:"kind"`
 					ID   string `json:"id"`
 				}
 				if err := json.Unmarshal(raw, &identity); err != nil {
-					return nil, unavailable("could not read a published homebrew subclass")
+					return nil, unavailable("could not read a published homebrew " + of.label)
 				}
 				var compact bytes.Buffer
 				if err := json.Compact(&compact, raw); err != nil {
-					return nil, unavailable("could not read a published homebrew subclass")
+					return nil, unavailable("could not read a published homebrew " + of.label)
 				}
 				records = append(records, servedRecord{kind: identity.Kind, id: identity.ID, value: compact.Bytes()})
 			}

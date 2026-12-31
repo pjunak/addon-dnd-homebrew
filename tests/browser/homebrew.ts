@@ -1,15 +1,18 @@
 import { backgroundEditor } from "#web/background-editor";
+import { creatureEditor } from "#web/creature-editor";
 import { defineCatalogElement } from "#web/catalog-element";
 import { defineGalleryElement } from "#web/gallery-element";
 import { grantsSchema } from "#web/grants-schema";
 import {
   canonical,
   flattenBackground,
+  flattenCreature,
   flattenFeat,
   flattenSpecies,
   flattenSpell,
   flattenSubclass,
   type Background,
+  type Creature,
   type Feat,
   type Species,
   type Spell,
@@ -94,6 +97,9 @@ const species = ((await (await fetch("../fixtures/species.json")).json()) as { v
 const backgrounds = (
   (await (await fetch("../fixtures/backgrounds.json")).json()) as { valid: Background[] }
 ).valid;
+const creatures = (
+  (await (await fetch("../fixtures/creatures.json")).json()) as { valid: Creature[] }
+).valid;
 const documents = (values: readonly { id: string }[], key = (value: { id: string }) => value.id) =>
   values.map((value): AddonDocument<unknown> => ({ key: key(value), revision: 1, value }));
 const stored: Record<string, readonly AddonDocument<unknown>[]> = {
@@ -110,6 +116,8 @@ const stored: Record<string, readonly AddonDocument<unknown>[]> = {
   homebrew_published_species: documents(species.slice(0, 1).map(flattenSpecies)),
   homebrew_backgrounds: documents(backgrounds),
   homebrew_published_backgrounds: documents(backgrounds.slice(0, 1).map(flattenBackground)),
+  homebrew_creatures: documents(creatures),
+  homebrew_published_creatures: documents(creatures.slice(0, 1).map(flattenCreature)),
   homebrew_meta: [
     {
       key: "publish",
@@ -243,6 +251,8 @@ const catalog = mount(catalogTag),
   spellCatalog = mount(catalogTag),
   speciesCatalog = mount(catalogTag),
   backgroundCatalog = mount(catalogTag),
+  // An article's link to a hidden stat block opens its draft.
+  creatureCatalog = mount(catalogTag, [["creature", "mire-lanterns"]]),
   edgeCatalog = mount(catalogTag),
   staffCatalog = mount(catalogTag),
   newCatalog = mount(catalogTag),
@@ -351,6 +361,8 @@ await openDraft(importedFeatCatalog, "Elemental Scholar");
 await openDraft(spellCatalog, "Hearth Ward");
 await openDraft(speciesCatalog, "Emberkin");
 await openDraft(backgroundCatalog, "Hedge Scholar");
+for (let attempt = 0; attempt < 60 && !creatureCatalog.querySelector(".hb-block-tabs"); attempt++)
+  await frame();
 for (
   let attempt = 0;
   attempt < 60 && newCatalog.querySelectorAll(".hb-tree-item").length < 6;
@@ -526,6 +538,39 @@ const backgroundsBack = backgrounds.map((value) => {
     : JSON.stringify(editor.read());
 });
 
+// Each fixture creature in its own form; a variant is added to the first and removed again.
+const creaturesBack = creatures.map((value) => {
+  const form = document.createElement("form"),
+    main = document.createElement("div");
+  form.hidden = true;
+  form.append(main);
+  document.body.append(form);
+  const editor = creatureEditor(
+    {
+      document,
+      t: (english) => english,
+      takenIds: () => new Set(),
+      restructured() {},
+    },
+    form,
+    main,
+    value,
+    true,
+  );
+  const before = editor.read();
+  const press = (label: string): void =>
+    [...main.querySelectorAll("button")].find((button) => button.textContent === label)?.click();
+  press("Add a variant");
+  const added = editor.read().blocks.at(-1);
+  press("Remove this stat block");
+  return {
+    kept:
+      canonical(flattenCreature(before)) === canonical(flattenCreature(value)) &&
+      canonical(flattenCreature(editor.read())) === canonical(flattenCreature(value)),
+    copied: added?.hp === value.blocks[0]!.hp && added.name === "",
+  };
+});
+
 const lines = (root: Element, selector: string): string[] =>
   [...root.querySelectorAll(`${selector} li`)].map((node) => node.textContent ?? "");
 const fateTouched = "Condition Fate-Touched: one level for each item in effect that gives it";
@@ -594,6 +639,8 @@ globalThis.runRenderingContract = () => {
     "Hedge Scholar",
     "Lamplighter",
     "Wanderer",
+    "Clockwork Heron",
+    "Mire Lanterns",
   ];
   check(
     "tree lists sets and their items by name",
@@ -825,6 +872,7 @@ globalThis.runRenderingContract = () => {
     ["spell", String(spells.length), "New spell"],
     ["species", String(species.length), "New species"],
     ["background", String(backgrounds.length), "New background"],
+    ["creature", String(creatures.length), "New creature"],
   ];
   check(
     "the overview shows each kind with its drafts and a New action",
@@ -1121,6 +1169,54 @@ globalThis.runRenderingContract = () => {
     backgroundBadges,
     ["LamplighterMagic Initiate", "WandererNo origin featUnpublished"],
   );
+  check(
+    "the creature editor publishes each fixture creature as it was, and a variant starts as a copy",
+    creaturesBack.every((entry) => entry.kept && entry.copied),
+    creaturesBack,
+    creatures.map(() => ({ kept: true, copied: true })),
+  );
+  const creatureBadges = [...catalog.querySelectorAll(".hb-tree-item")]
+    .filter((node) => /^(Clockwork|Mire)/u.test(node.textContent ?? ""))
+    .map((node) => node.textContent);
+  check(
+    "creatures in the tree show their ratings and which of them only the DM sees",
+    JSON.stringify(creatureBadges) ===
+      JSON.stringify(["Clockwork HeronCR 2Hidden", "Mire LanternsCR 1/4–3"]),
+    creatureBadges,
+    ["Clockwork HeronCR 2Hidden", "Mire LanternsCR 1/4–3"],
+  );
+  const blockTabs = [
+    ...creatureCatalog.querySelectorAll<HTMLButtonElement>(".hb-block-tabs button"),
+  ];
+  const openBlocks = (): number =>
+    creatureCatalog.querySelectorAll(".hb-stat-block:not([hidden])").length;
+  const shownBefore = creatureCatalog.querySelector(".hb-preview-name")?.textContent;
+  const openBefore = openBlocks();
+  blockTabs[1]?.click();
+  const creatureForm = [
+    creatureCatalog.querySelector<HTMLInputElement>('input[name="name"]')?.value,
+    blockTabs.map((tab) => tab.textContent),
+    openBefore,
+    shownBefore,
+    openBlocks(),
+    creatureCatalog.querySelector(".hb-preview-name")?.textContent,
+    creatureCatalog.querySelectorAll(".hb-preview .hb-message").length,
+  ];
+  const expectedCreatureForm = [
+    "Mire Lanterns",
+    ["Mire Lantern", "Elder Mire Lantern"],
+    1,
+    "Mire Lantern",
+    1,
+    "Elder Mire Lantern",
+    0,
+  ];
+  check(
+    "a link in the address opens the creature, with one stat block shown at a time",
+    JSON.stringify(creatureForm) === JSON.stringify(expectedCreatureForm),
+    creatureForm,
+    expectedCreatureForm,
+  );
   const homebrewSpellOffered = [featCatalog, ringCatalog].map(
     (root) => root.querySelectorAll('option[value="hb.ember-lance"]').length > 0,
   );
@@ -1139,7 +1235,7 @@ globalThis.runRenderingContract = () => {
   ];
   const expectedControls = [
     ["New item", "New set", "New…", "Import file", "Export"],
-    ["Subclass", "Feat", "Spell", "Species", "Background"],
+    ["Subclass", "Feat", "Spell", "Species", "Background", "Creature"],
     true,
   ];
   check(

@@ -9,6 +9,7 @@ const HOMEBREW_KIND_ICONS: Readonly<Record<KindKey, UIIconName>> = Object.freeze
   spell: "spell",
   species: "species",
   background: "background",
+  creature: "monster",
 });
 
 export function createUiIconSlot(

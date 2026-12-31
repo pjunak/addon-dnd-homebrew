@@ -3,8 +3,8 @@
   "packageFormat": 1,
   "id": "dnd-homebrew",
   "name": "D&D Homebrew",
-  "version": "1.17.1",
-  "description": "DM-authored homebrew (item sets, items, subclasses, feats, spells, species and backgrounds) served as D&D rules data.",
+  "version": "1.18.0",
+  "description": "DM-authored homebrew (item sets, items, subclasses, feats, spells, species, backgrounds and creatures) served as D&D rules data.",
   "license": "MIT",
   "compatibility": {
     "host": ">=2.0.0 <3.0.0",
@@ -34,7 +34,8 @@
     { "id": "homebrew.sidebar", "surface": "sidebar", "label": "Homebrew", "roles": ["dm"], "order": 220, "config": { "route": "homebrew.route" } },
     { "id": "gallery.route", "surface": "route", "label": "Item Gallery", "roles": ["dm", "player"], "config": { "path": "homebrew-gallery" } },
     { "id": "gallery.sidebar", "surface": "sidebar", "label": "Item Gallery", "roles": ["dm", "player"], "order": 221, "config": { "route": "gallery.route" } },
-    { "id": "homebrew.wiki", "surface": "wiki-kind", "label": "Homebrew items", "roles": ["dm", "player"], "config": { "contractVersion": 1, "kinds": ["magic-item"], "search": true, "preview": true } }
+    { "id": "homebrew.wiki", "surface": "wiki-kind", "label": "Homebrew items", "roles": ["dm", "player"], "config": { "contractVersion": 1, "kinds": ["magic-item"], "search": true, "preview": true } },
+    { "id": "hidden-creatures.wiki", "surface": "wiki-kind", "label": "Hidden creatures", "roles": ["dm"], "config": { "contractVersion": 1, "kinds": ["monster"], "search": true, "preview": true } }
   ],
   "collections": [
     { "id": "homebrew_sets", "keyed": true, "visibility": "dm", "schema": "contracts/homebrew-set.schema.json", "schemaVersion": "1.0.0" },
@@ -50,7 +51,9 @@
     { "id": "homebrew_species", "keyed": true, "visibility": "dm", "schema": "contracts/homebrew-species.schema.json", "schemaVersion": "1.0.0" },
     { "id": "homebrew_published_species", "keyed": true, "visibility": "public", "schema": "contracts/published-species.schema.json", "schemaVersion": "1.0.0" },
     { "id": "homebrew_backgrounds", "keyed": true, "visibility": "dm", "schema": "contracts/homebrew-background.schema.json", "schemaVersion": "1.0.0" },
-    { "id": "homebrew_published_backgrounds", "keyed": true, "visibility": "public", "schema": "contracts/published-background.schema.json", "schemaVersion": "1.0.0" }
+    { "id": "homebrew_published_backgrounds", "keyed": true, "visibility": "public", "schema": "contracts/published-background.schema.json", "schemaVersion": "1.0.0" },
+    { "id": "homebrew_creatures", "keyed": true, "visibility": "dm", "schema": "contracts/homebrew-creature.schema.json", "schemaVersion": "1.0.0" },
+    { "id": "homebrew_published_creatures", "keyed": true, "visibility": "public", "schema": "contracts/published-creature.schema.json", "schemaVersion": "1.0.0" }
   ],
   "services": {
     "provides": [

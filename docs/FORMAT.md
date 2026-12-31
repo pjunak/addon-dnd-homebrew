@@ -1,7 +1,7 @@
 # Homebrew format
 
-One JSON document holds item sets, items, subclasses, feats, spells, species
-and backgrounds. Import it from **Homebrew → Import file**; **Export** writes
+One JSON document holds item sets, items, subclasses, feats, spells, species,
+backgrounds and creatures. Import it from **Homebrew → Import file**; **Export** writes
 the same shape. Files are limited to 2 MiB and 256 changes per import.
 
 ```json
@@ -40,8 +40,8 @@ AI assistant:
    already exist are reused rather than duplicated.
 2. Give the writer this page, the [sample](examples/sample-items.json), the
    export and the source text. Ask for a `merge` file with only the sets,
-   items, subclasses, feats, spells, species and backgrounds to add or change, effects and grants
-   only where the rule matches them exactly, and the rest of the rule in
+   items, subclasses, feats, spells, species, backgrounds and creatures to add or
+   change, effects and grants only where the rule matches them exactly, and the rest of the rule in
    `text`.
    For a subclass, a feat, a species or a background, also give the writer the Compendium's record
    schema (`addon-dnd-5.5e-srd/data/SCHEMA.md`), which explains the
@@ -72,6 +72,7 @@ AI assistant:
 | `spells` | no | A list of [spells](#spell) |
 | `species` | no | A list of [species](#species) |
 | `backgrounds` | no | A list of [backgrounds](#background) |
+| `creatures` | no | A list of [creatures](#creature) |
 
 Unknown fields anywhere are refused. In `merge` mode an entry updates the draft
 with the same `id`; a field the entry leaves out keeps its stored value, so
@@ -669,3 +670,56 @@ the background has it; names come from the ids, and a tool choice reads
 Supplies*. The Builder lists homebrew backgrounds beside the Compendium's.
 Deleting a background withdraws its document at the next publish, as for
 items.
+
+## Creature
+
+A creature is a monster or a person with one or more stat blocks, as the open
+rules print Goblins with a minion, a warrior and a boss:
+
+```json
+{ "id": "mire-lanterns", "name": "Mire Lanterns", "playerVisible": true, "blocks": [
+  { "id": "elder", "name": "Elder Mire Lantern", "size": "Small", "creatureType": "Fey",
+    "alignment": "Chaotic Neutral", "ac": 15, "hp": "45 (10d6 + 10)",
+    "speed": "5 ft., Fly 30 ft. (hover)", "cr": "3",
+    "stats": { "STR": 4, "DEX": 16, "CON": 12, "INT": 9, "WIS": 13, "CHA": 16 },
+    "savingThrows": "Dex +5, Wis +3", "senses": "Darkvision 60 ft.; Passive Perception 11",
+    "text": "### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage." }
+] }
+```
+
+[`examples/sample-creatures.json`](examples/sample-creatures.json) holds a
+creature with two stat blocks and a hidden one.
+
+| Field | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `id` | yes | | Permanent lowercase id |
+| `name` | yes | | One line, at most 120 characters; the Compendium lists the stat blocks under it |
+| `playerVisible` | no | `false` | Whether publishing puts it into the Compendium |
+| `blocks` | yes | | 1 to 20 complete stat blocks, below. An entry replaces the whole list |
+
+| Stat block field | Required | Meaning |
+| --- | --- | --- |
+| `id`, `name` | yes | A permanent id, unique within the creature, and the printed name |
+| `size` | yes | `Tiny` to `Gargantuan`, or `Medium or Small` |
+| `creatureType`, `alignment` | yes | As printed: `Fey (Goblinoid)`, `Chaotic Neutral` |
+| `ac` | yes | 1 to 40 |
+| `hp`, `speed` | yes | As printed: `45 (10d6 + 10)`, `5 ft., Fly 30 ft. (hover)` |
+| `cr` | yes | `"0"`, `"1/8"`, `"1/4"`, `"1/2"` or `"1"` to `"30"` |
+| `stats` | yes | The six scores by `STR`, `DEX`, `CON`, `INT`, `WIS`, `CHA`, each 1 to 30 |
+| `savingThrows`, `skills`, `vulnerabilities`, `resistances`, `immunities`, `gear`, `senses`, `languages` | no | The printed line; leave out what the block does not print |
+| `text` | yes | Markdown, at most 20,000 characters: traits and actions under `### Traits`, `### Actions`, `### Bonus Actions`, `### Reactions` and `### Legendary Actions` |
+
+### Published creature
+
+Publishing writes one document per creature with `playerVisible` to
+`homebrew_published_creatures`. It holds one Compendium `monster` record
+(`addon-dnd-5.5e-srd/data/SCHEMA.md`) per stat block: `id`
+`hb.<creature id>.<stat block id>`, `edition` `2024`, `book` `homebrew`, the
+printed fields, `cr` with its experience points and Proficiency Bonus
+(`3 (XP 700; PB +2)`), `crValue`, `speeds` read from the speed line, and the
+printed lines as `traits`. `group` is the creature's name; a single stat block
+of the same name needs none. A creature with the name of a Compendium group,
+such as Goblins, joins that group.
+
+Hiding or deleting a published creature withdraws its document at the next
+publish and empties `records`, because players can read the collection.

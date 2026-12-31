@@ -1,0 +1,607 @@
+{
+  "valid": [
+    {
+      "id": "mire-lanterns",
+      "schemaVersion": 1,
+      "name": "Mire Lanterns",
+      "playerVisible": true,
+      "blocks": [
+        {
+          "id": "mire-lantern",
+          "name": "Mire Lantern",
+          "size": "Small",
+          "creatureType": "Fey",
+          "alignment": "Chaotic Neutral",
+          "ac": 13,
+          "hp": "10 (3d6)",
+          "speed": "5 ft., Fly 30 ft. (hover)",
+          "cr": "1/4",
+          "stats": {
+            "STR": 4,
+            "DEX": 16,
+            "CON": 10,
+            "INT": 9,
+            "WIS": 12,
+            "CHA": 13
+          },
+          "skills": "Stealth +5",
+          "resistances": "Lightning",
+          "immunities": "Poison; Poisoned, Prone",
+          "senses": "Darkvision 60 ft.; Passive Perception 11",
+          "languages": "Sylvan",
+          "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+        },
+        {
+          "id": "elder",
+          "name": "Elder Mire Lantern",
+          "size": "Small",
+          "creatureType": "Fey",
+          "alignment": "Chaotic Neutral",
+          "ac": 15,
+          "hp": "45 (10d6 + 10)",
+          "speed": "5 ft., Fly 30 ft. (hover)",
+          "cr": "3",
+          "stats": {
+            "STR": 4,
+            "DEX": 16,
+            "CON": 12,
+            "INT": 9,
+            "WIS": 13,
+            "CHA": 16
+          },
+          "skills": "Stealth +5",
+          "resistances": "Lightning",
+          "immunities": "Poison; Poisoned, Prone",
+          "senses": "Darkvision 60 ft.; Passive Perception 11",
+          "languages": "Sylvan",
+          "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage.\n\n**Drowning Light (Recharge 5–6).** *Wisdom Saving Throw:* DC 13, each creature in a 15-foot Cone. *Failure:* The target has the Charmed condition until the end of its next turn.",
+          "savingThrows": "Dex +5, Wis +3"
+        }
+      ],
+      "updatedAt": 1
+    },
+    {
+      "id": "clockwork-heron",
+      "schemaVersion": 1,
+      "name": "Clockwork Heron",
+      "playerVisible": false,
+      "blocks": [
+        {
+          "id": "clockwork-heron",
+          "name": "Clockwork Heron",
+          "size": "Large",
+          "creatureType": "Construct",
+          "alignment": "Unaligned",
+          "ac": 16,
+          "hp": "52 (7d10 + 14)",
+          "speed": "40 ft.",
+          "cr": "2",
+          "stats": {
+            "STR": 16,
+            "DEX": 12,
+            "CON": 14,
+            "INT": 3,
+            "WIS": 10,
+            "CHA": 1
+          },
+          "text": "### Actions\n\n**Beak.** *Melee Attack Roll:* +5, reach 10 ft. *Hit:* 12 (2d8 + 3) Piercing damage."
+        }
+      ],
+      "updatedAt": 1
+    }
+  ],
+  "invalid": [
+    {
+      "name": "no stat block",
+      "change": {
+        "blocks": []
+      }
+    },
+    {
+      "name": "a repeated stat block id",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          },
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unknown field",
+      "change": {
+        "lore": "Text"
+      }
+    },
+    {
+      "name": "a visibility that is not yes or no",
+      "change": {
+        "playerVisible": "yes"
+      }
+    },
+    {
+      "name": "an id with capitals",
+      "change": {
+        "id": "Mire"
+      }
+    },
+    {
+      "name": "a missing Armor Class",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an Armor Class of zero",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 0,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unknown size",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Enormous",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unknown challenge rating",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/3",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a missing ability",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an ability above 30",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 31,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "hit points on two lines",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10\n(3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty line",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a block without a name",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unknown line",
+      "change": {
+        "blocks": [
+          {
+            "id": "mire-lantern",
+            "name": "Mire Lantern",
+            "size": "Small",
+            "creatureType": "Fey",
+            "alignment": "Chaotic Neutral",
+            "ac": 13,
+            "hp": "10 (3d6)",
+            "speed": "5 ft., Fly 30 ft. (hover)",
+            "cr": "1/4",
+            "stats": {
+              "STR": 4,
+              "DEX": 16,
+              "CON": 10,
+              "INT": 9,
+              "WIS": 12,
+              "CHA": 13
+            },
+            "skills": "Stealth +5",
+            "resistances": "Lightning",
+            "immunities": "Poison; Poisoned, Prone",
+            "senses": "Darkvision 60 ft.; Passive Perception 11",
+            "languages": "Sylvan",
+            "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage.",
+            "initiative": "+3"
+          }
+        ]
+      }
+    }
+  ],
+  "published": {
+    "id": "hb.mire-lanterns",
+    "schemaVersion": 1,
+    "creatureId": "mire-lanterns",
+    "withdrawn": false,
+    "records": [
+      {
+        "kind": "monster",
+        "id": "hb.mire-lanterns.mire-lantern",
+        "name": "Mire Lantern",
+        "group": "Mire Lanterns",
+        "edition": "2024",
+        "book": "homebrew",
+        "size": "Small",
+        "creatureType": "Fey",
+        "type": "Small Fey",
+        "alignment": "Chaotic Neutral",
+        "ac": 13,
+        "hp": "10 (3d6)",
+        "speed": "5 ft., Fly 30 ft. (hover)",
+        "speeds": {
+          "walk": 5,
+          "fly": 30
+        },
+        "stats": {
+          "STR": 4,
+          "DEX": 16,
+          "CON": 10,
+          "INT": 9,
+          "WIS": 12,
+          "CHA": 13
+        },
+        "cr": "1/4 (XP 50; PB +2)",
+        "crValue": 0.25,
+        "traits": [
+          {
+            "name": "Skills",
+            "text": "Stealth +5"
+          },
+          {
+            "name": "Resistances",
+            "text": "Lightning"
+          },
+          {
+            "name": "Immunities",
+            "text": "Poison; Poisoned, Prone"
+          },
+          {
+            "name": "Senses",
+            "text": "Darkvision 60 ft.; Passive Perception 11"
+          },
+          {
+            "name": "Languages",
+            "text": "Sylvan"
+          }
+        ],
+        "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage."
+      },
+      {
+        "kind": "monster",
+        "id": "hb.mire-lanterns.elder",
+        "name": "Elder Mire Lantern",
+        "group": "Mire Lanterns",
+        "edition": "2024",
+        "book": "homebrew",
+        "size": "Small",
+        "creatureType": "Fey",
+        "type": "Small Fey",
+        "alignment": "Chaotic Neutral",
+        "ac": 15,
+        "hp": "45 (10d6 + 10)",
+        "speed": "5 ft., Fly 30 ft. (hover)",
+        "speeds": {
+          "walk": 5,
+          "fly": 30
+        },
+        "stats": {
+          "STR": 4,
+          "DEX": 16,
+          "CON": 12,
+          "INT": 9,
+          "WIS": 13,
+          "CHA": 16
+        },
+        "cr": "3 (XP 700; PB +2)",
+        "crValue": 3,
+        "traits": [
+          {
+            "name": "Saving Throws",
+            "text": "Dex +5, Wis +3"
+          },
+          {
+            "name": "Skills",
+            "text": "Stealth +5"
+          },
+          {
+            "name": "Resistances",
+            "text": "Lightning"
+          },
+          {
+            "name": "Immunities",
+            "text": "Poison; Poisoned, Prone"
+          },
+          {
+            "name": "Senses",
+            "text": "Darkvision 60 ft.; Passive Perception 11"
+          },
+          {
+            "name": "Languages",
+            "text": "Sylvan"
+          }
+        ],
+        "text": "### Traits\n\n**Luring Glow.** The lantern sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.\n\n### Actions\n\n**Spark.** *Melee Attack Roll:* +5, reach 5 ft. *Hit:* 5 (1d4 + 3) Lightning damage.\n\n**Drowning Light (Recharge 5–6).** *Wisdom Saving Throw:* DC 13, each creature in a 15-foot Cone. *Failure:* The target has the Charmed condition until the end of its next turn."
+      }
+    ]
+  }
+}

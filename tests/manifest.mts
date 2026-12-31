@@ -24,7 +24,7 @@ const manifest = (await read("addon.json")) as Manifest;
 void test("manifest serves rules data from a worker and keeps drafts DM-only", () => {
   assert.equal(manifest.packageFormat, 1);
   assert.equal(manifest.id, "dnd-homebrew");
-  assert.equal(manifest.version, "1.17.1");
+  assert.equal(manifest.version, "1.18.0");
   assert.equal(manifest.runtime.ui.entry, "web/index.js");
   assert.equal(manifest.runtime.worker.type, "native");
   assert.equal(Object.keys(manifest.runtime.worker.entrypoints).length, 3);
@@ -47,6 +47,8 @@ void test("manifest serves rules data from a worker and keeps drafts DM-only", (
       ["homebrew_published_species", "public"],
       ["homebrew_backgrounds", "dm"],
       ["homebrew_published_backgrounds", "public"],
+      ["homebrew_creatures", "dm"],
+      ["homebrew_published_creatures", "public"],
     ],
   );
   assert.deepEqual(
@@ -76,6 +78,8 @@ void test("manifest serves rules data from a worker and keeps drafts DM-only", (
   assert.deepEqual(roles["homebrew.route"], ["dm"]);
   assert.deepEqual(roles["gallery.route"], ["dm", "player"]);
   assert.deepEqual(roles["homebrew.wiki"], ["dm", "player"]);
+  // Players have no provider that could tell them a hidden creature exists.
+  assert.deepEqual(roles["hidden-creatures.wiki"], ["dm"]);
 });
 
 void test("every collection schema is closed and the service documents match the manifest", async () => {

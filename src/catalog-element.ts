@@ -23,6 +23,7 @@ import {
 } from "./fields.js";
 import { fold } from "./gallery-model.js";
 import { parseImportCommit, parseImportPreview, type ImportPreview } from "./import-review.js";
+import { challengeRange, creatureEditor, type CreatureEditor } from "./creature-editor.js";
 import { featCategoryLabels, featEditor, type FeatEditor } from "./feat-editor.js";
 import { itemEditor, itemTypes, type ItemEditor } from "./item-editor.js";
 import { fromTemplate, itemTemplates } from "./templates.js";
@@ -36,12 +37,14 @@ import {
   collections,
   backgroundProblem,
   compare,
+  creatureProblem,
   draftDeletes,
   draftPuts,
   exportDocument,
   featProblem,
   flatten,
   flattenBackground,
+  flattenCreature,
   flattenFeat,
   flattenSpecies,
   flattenSpell,
@@ -55,6 +58,7 @@ import {
   maxWeight,
   moveOverrides,
   newBackground,
+  newCreature,
   newSet,
   newItem,
   newFeat,
@@ -72,6 +76,7 @@ import {
   type Background,
   type BodyPlacement,
   type CollectionMutation,
+  type Creature,
   type Feat,
   type Item,
   type ItemSet,
@@ -102,7 +107,8 @@ type StoredDraft =
   | Stored<Feat>
   | Stored<Spell>
   | Stored<Species>
-  | Stored<Background>;
+  | Stored<Background>
+  | Stored<Creature>;
 
 type Selection =
   | { readonly kind: "set"; readonly id: string }
@@ -119,7 +125,9 @@ type Selection =
   | { readonly kind: "species"; readonly id: string }
   | { readonly kind: "new-species"; readonly template?: Species }
   | { readonly kind: "background"; readonly id: string }
-  | { readonly kind: "new-background"; readonly template?: Background };
+  | { readonly kind: "new-background"; readonly template?: Background }
+  | { readonly kind: "creature"; readonly id: string }
+  | { readonly kind: "new-creature"; readonly template?: Creature };
 
 export function defineCatalogElement(generation?: string): string {
   const tag = generation ? `${catalogElementTag}-${generation}` : catalogElementTag;
@@ -134,6 +142,8 @@ export function defineCatalogElement(generation?: string): string {
     #published: PublishedState | undefined;
     #selection: Selection | undefined;
     #query = "";
+    /** The creature the address last asked for, so it opens once. */
+    #linked = "";
     /** Sets whose items the tree hides. */
     readonly #collapsed = new Set<string>();
     #dirty = false;
@@ -154,6 +164,7 @@ export function defineCatalogElement(generation?: string): string {
       if (!this.isConnected) return;
       if (previous?.addon.generation !== value.addon.generation) this.#connect();
       else if (hostLocale(previous.host) !== hostLocale(value.host)) this.#renderAll(true);
+      this.#openLinked();
     }
     get #t(): Translator {
       return translator(liveI18n(this.#runtime));
@@ -240,6 +251,7 @@ export function defineCatalogElement(generation?: string): string {
         const selection = this.#selection;
         if (selection && "id" in selection && !this.#selected()) this.#selection = undefined;
         this.#renderAll(!this.#dirty);
+        this.#openLinked();
       } catch (error) {
         if (signal.aborted) return;
         this.#message = {
@@ -248,6 +260,19 @@ export function defineCatalogElement(generation?: string): string {
         };
         this.#renderHeader();
       }
+    }
+
+    /** Opens the creature an article's link names in the address. */
+    #openLinked(): void {
+      const query = (
+        this.#contribution?.host as
+          { readonly query?: readonly (readonly [string, string])[] } | undefined
+      )?.query;
+      const id = Array.isArray(query) ? (query.find(([key]) => key === "creature")?.[1] ?? "") : "";
+      if (id === this.#linked || !this.#drafts) return;
+      this.#linked = id;
+      if (this.#drafts.creatures.some((entry) => entry.value.id === id))
+        void this.#select({ kind: "creature", id });
     }
 
     /** Turns typed ids into pickers once the rules data arrives, unless an edit is open. */
@@ -283,7 +308,7 @@ export function defineCatalogElement(generation?: string): string {
           "p",
           "",
           t(
-            "Create items, item sets, subclasses, feats, spells, species and backgrounds, then publish them to put them into play.",
+            "Create items, item sets, subclasses, feats, spells, species, backgrounds and creatures, then publish them to put them into play.",
           ),
         ),
       );
@@ -449,6 +474,9 @@ export function defineCatalogElement(generation?: string): string {
       const backgrounds = [...this.#drafts.backgrounds].sort((a, b) =>
         compare(fold(a.value.name), fold(b.value.name)),
       );
+      const creatures = [...this.#drafts.creatures].sort((a, b) =>
+        compare(fold(a.value.name), fold(b.value.name)),
+      );
       if (
         sets.length === 0 &&
         items.length === 0 &&
@@ -456,7 +484,8 @@ export function defineCatalogElement(generation?: string): string {
         feats.length === 0 &&
         spells.length === 0 &&
         species.length === 0 &&
-        backgrounds.length === 0
+        backgrounds.length === 0 &&
+        creatures.length === 0
       ) {
         groups.append(
           element(
@@ -464,7 +493,7 @@ export function defineCatalogElement(generation?: string): string {
             "p",
             "hb-hint",
             t(
-              "Nothing yet. Create an item, a set, a subclass, a feat, a spell, a species or a background, or import a file to begin.",
+              "Nothing yet. Create an item, a set, a subclass, a feat, a spell, a species, a background or a creature, or import a file to begin.",
             ),
           ),
         );
@@ -533,13 +562,14 @@ export function defineCatalogElement(generation?: string): string {
           item.value.setId === "" || !sets.some((entry) => entry.value.id === item.value.setId),
       );
       if (loose.length > 0) group(t("Items without a set"), undefined, loose);
-      // Subclasses, feats, spells, species and backgrounds: each draft with a detail badge and its publish state.
+      // Subclasses, feats, spells, species, backgrounds and creatures: each draft with a detail badge and its publish state.
       const kind = <T extends { readonly id: string; readonly name: string }>(
         label: string,
         drafts: readonly Stored<T>[],
         selection: (id: string) => Selection,
         detail: (draft: T) => string,
         state: (draft: T) => "Unpublished" | "Changed" | undefined,
+        hidden: (draft: T) => boolean = () => false,
       ): void => {
         const shown = drafts.filter(
           (entry) =>
@@ -554,6 +584,7 @@ export function defineCatalogElement(generation?: string): string {
         for (const entry of shown) {
           const button = this.#treeButton(entry.value.name, selection(entry.value.id));
           button.append(badge(document, detail(entry.value), "muted"));
+          if (hidden(entry.value)) button.append(badge(document, t("Hidden"), "muted"));
           const pending = state(entry.value);
           if (pending) button.append(badge(document, t(pending), "accent"));
           const row = element(document, "li");
@@ -614,6 +645,19 @@ export function defineCatalogElement(generation?: string): string {
           stateOf(this.#published?.backgrounds.get(`hb.${entry.id}`), () =>
             flattenBackground(entry),
           ),
+      );
+      kind(
+        t("Creatures"),
+        creatures,
+        (id) => ({ kind: "creature", id }),
+        (entry) => t("CR {rating}", { rating: challengeRange(entry) }),
+        (entry) => {
+          const published = this.#published?.creatures.get(`hb.${entry.id}`);
+          if (entry.playerVisible) return stateOf(published, () => flattenCreature(entry));
+          // A hidden creature waits for nothing unless players still see it.
+          return published && !published.value.withdrawn ? "Changed" : undefined;
+        },
+        (entry) => !entry.playerVisible,
       );
     }
     /**
@@ -717,6 +761,8 @@ export function defineCatalogElement(generation?: string): string {
         served("species", published.species),
         take("background", drafts.backgrounds),
         served("background", published.backgrounds),
+        take("creature", drafts.creatures),
+        served("creature", published.creatures),
       );
     }
     /** Each kind at a glance for the overview: drafts, changes to publish, and hidden ones. */
@@ -731,12 +777,14 @@ export function defineCatalogElement(generation?: string): string {
         spell: drafts?.spells ?? [],
         species: drafts?.species ?? [],
         background: drafts?.backgrounds ?? [],
+        creature: drafts?.creatures ?? [],
       };
       const hidden: Partial<Record<KindKey, number>> = {
         item: (drafts?.items ?? []).filter(({ value }) =>
           hiddenFromPlayers(value, sets.get(value.setId)),
         ).length,
         set: (drafts?.sets ?? []).filter(({ value }) => !value.playerVisible).length,
+        creature: (drafts?.creatures ?? []).filter(({ value }) => !value.playerVisible).length,
       };
       const summaries = {} as Record<KindKey, KindSummary>;
       for (const kind of homebrewKinds) {
@@ -766,6 +814,8 @@ export function defineCatalogElement(generation?: string): string {
           return { kind: "new-species" };
         case "background":
           return { kind: "new-background" };
+        case "creature":
+          return { kind: "new-creature" };
       }
     }
 
@@ -786,6 +836,8 @@ export function defineCatalogElement(generation?: string): string {
         return this.#drafts.species.find((entry) => entry.value.id === selection.id);
       if (selection.kind === "background")
         return this.#drafts.backgrounds.find((entry) => entry.value.id === selection.id);
+      if (selection.kind === "creature")
+        return this.#drafts.creatures.find((entry) => entry.value.id === selection.id);
       return undefined;
     }
     #currentSetId(): string {
@@ -866,7 +918,18 @@ export function defineCatalogElement(generation?: string): string {
         );
         return;
       }
-      if (selection.kind === "background" || selection.kind === "new-background") {
+      if (selection.kind === "creature" || selection.kind === "new-creature") {
+        const stored =
+          selection.kind === "creature"
+            ? this.#drafts.creatures.find((entry) => entry.value.id === selection.id)
+            : undefined;
+        this.#editor.replaceChildren(
+          this.#creatureForm(
+            stored,
+            selection.kind === "new-creature" ? selection.template : undefined,
+          ),
+        );
+      } else if (selection.kind === "background" || selection.kind === "new-background") {
         const stored =
           selection.kind === "background"
             ? this.#drafts.backgrounds.find((entry) => entry.value.id === selection.id)
@@ -1063,6 +1126,13 @@ export function defineCatalogElement(generation?: string): string {
         ...[...(this.#published?.backgrounds.values() ?? [])].map(
           (entry) => entry.value.backgroundId,
         ),
+      ]);
+    }
+    /** Creature ids in use, including published creatures whose draft was deleted. */
+    #creatureIds(): ReadonlySet<string> {
+      return new Set([
+        ...(this.#drafts?.creatures.map((entry) => entry.value.id) ?? []),
+        ...[...(this.#published?.creatures.values() ?? [])].map((entry) => entry.value.creatureId),
       ]);
     }
     /** Species ids in use, including published species whose draft was deleted. */
@@ -1925,6 +1995,83 @@ export function defineCatalogElement(generation?: string): string {
           : undefined,
       );
     }
+    #creatureForm(stored: Stored<Creature> | undefined, template?: Creature): HTMLFormElement {
+      const t = this.#t;
+      const value = stored?.value ?? template ?? newCreature("", "", Date.now());
+      const { form, main } = this.#form(stored ? value.name : t("New creature"));
+      const editor = creatureEditor(
+        {
+          document,
+          t,
+          takenIds: () => this.#creatureIds(),
+          restructured: () => this.#controls?.refresh(),
+        },
+        form,
+        main,
+        value,
+        stored !== undefined,
+      );
+      const actions = element(document, "div", "hb-editor-actions");
+      actions.dataset["uiActions"] = "";
+      const save = actionButton(
+        document,
+        t("Save"),
+        () => void this.#saveCreature(editor, stored),
+        "primary",
+      );
+      save.type = "submit";
+      actions.append(save);
+      if (stored)
+        actions.append(
+          actionButton(
+            document,
+            t("Duplicate"),
+            () =>
+              void this.#select({
+                kind: "new-creature",
+                template: {
+                  ...stored.value,
+                  id: "",
+                  name: t("{name} (copy)", { name: stored.value.name }),
+                  playerVisible: false,
+                },
+              }),
+          ),
+          actionButton(document, t("Delete"), () => void this.#deleteCreature(stored), "danger"),
+        );
+      main.append(actions);
+      form.addEventListener("submit", (event) => event.preventDefault());
+      return form;
+    }
+    async #saveCreature(
+      editor: CreatureEditor,
+      stored: Stored<Creature> | undefined,
+    ): Promise<void> {
+      const value = editor.read();
+      const named =
+        !stored && formText(new FormData(this.#editor.querySelector("form")!), "id").trim() === "";
+      if (!stored && this.#creatureIds().has(value.id))
+        return this.#editorProblem({ text: "This id is already in use. Choose another id." });
+      const failure = creatureProblem(value);
+      if (failure) {
+        // Behind another tab the fields a problem names would stay out of sight.
+        if (typeof failure.params?.["position"] === "number")
+          editor.show(failure.params["position"]);
+        return this.#editorProblem(failure);
+      }
+      await this.#save(
+        collections.creatures,
+        value,
+        stored,
+        (saved) => ({ kind: "creature", id: saved.id }),
+        named
+          ? (failed) => ({
+              ...value,
+              id: freeId(value.name, new Set([...this.#creatureIds(), ...failed])),
+            })
+          : undefined,
+      );
+    }
     #backgroundForm(
       stored: Stored<Background> | undefined,
       template?: Background,
@@ -2097,6 +2244,19 @@ export function defineCatalogElement(generation?: string): string {
       if (!(await confirmDialog(this, t, question, t("Delete")))) return;
       await this.#remove(collections.species, stored);
     }
+    async #deleteCreature(stored: Stored<Creature>): Promise<void> {
+      const t = this.#t;
+      const published = this.#published?.creatures.get(`hb.${stored.value.id}`);
+      const question =
+        published && !published.value.withdrawn
+          ? t(
+              "Players can see this creature; deleting it removes it from the Compendium at the next publish. Delete {name}?",
+              { name: stored.value.name },
+            )
+          : t("Delete {name}?", { name: stored.value.name });
+      if (!(await confirmDialog(this, t, question, t("Delete")))) return;
+      await this.#remove(collections.creatures, stored);
+    }
     async #deleteSpell(stored: Stored<Spell>): Promise<void> {
       const t = this.#t;
       const published = this.#published?.spells.get(`hb.${stored.value.id}`);
@@ -2149,7 +2309,9 @@ export function defineCatalogElement(generation?: string): string {
      * came from its name can still meet a deleted draft's key, which the
      * browser cannot reuse; `rename` then gives the next free id.
      */
-    async #save<T extends ItemSet | Item | Subclass | Feat | Spell | Species | Background>(
+    async #save<
+      T extends ItemSet | Item | Subclass | Feat | Spell | Species | Background | Creature,
+    >(
       collection: DraftCollection,
       value: T,
       stored: Stored<T> | undefined,
@@ -2370,6 +2532,8 @@ export function defineCatalogElement(generation?: string): string {
           published.species,
           drafts.backgrounds.map((entry) => entry.value),
           published.backgrounds,
+          drafts.creatures.map((entry) => entry.value),
+          published.creatures,
         );
         const body = element(document, "div", "hb-dialog-body");
         let confirmable = plan.problems.length === 0 && plan.mutations.length > 0;
@@ -2386,6 +2550,7 @@ export function defineCatalogElement(generation?: string): string {
               drafts.species.find((species) => species.value.id === entry.itemId)?.value.name ??
               drafts.backgrounds.find((background) => background.value.id === entry.itemId)?.value
                 .name ??
+              drafts.creatures.find((creature) => creature.value.id === entry.itemId)?.value.name ??
               entry.itemId;
             list.append(element(document, "li", "", `${name}: ${problemText(t, entry.problem)}`));
           }
@@ -2425,7 +2590,12 @@ export function defineCatalogElement(generation?: string): string {
             for (const change of changes) list.append(element(document, "li", "", change.name));
             body.append(list);
           }
-          if (plan.changes.some((change) => change.operation === "withdraw"))
+          // A withdrawn creature breaks no character.
+          if (
+            plan.changes.some(
+              (change) => change.operation === "withdraw" && !published.creatures.has(change.id),
+            )
+          )
             body.append(
               messageBlock(
                 document,
@@ -2489,6 +2659,7 @@ export function defineCatalogElement(generation?: string): string {
           new Map(this.#drafts.spells.map((entry) => [entry.value.id, entry])),
           new Map(this.#drafts.species.map((entry) => [entry.value.id, entry])),
           new Map(this.#drafts.backgrounds.map((entry) => [entry.value.id, entry])),
+          new Map(this.#drafts.creatures.map((entry) => [entry.value.id, entry])),
         );
       } catch (error) {
         return error instanceof HomebrewError
@@ -2549,6 +2720,7 @@ export function defineCatalogElement(generation?: string): string {
           [collections.spells]: t("spell"),
           [collections.species]: t("species"),
           [collections.backgrounds]: t("background"),
+          [collections.creatures]: t("creature"),
         };
         for (const [operation, label] of [
           ["create", "Created"],
@@ -2611,6 +2783,7 @@ export function defineCatalogElement(generation?: string): string {
         this.#drafts.spells.map((entry) => entry.value),
         this.#drafts.species.map((entry) => entry.value),
         this.#drafts.backgrounds.map((entry) => entry.value),
+        this.#drafts.creatures.map((entry) => entry.value),
       );
       downloadFile(
         document,

@@ -15,6 +15,7 @@
         { "$ref": "published-spell.schema.json#/$defs/spellRecord" },
         { "$ref": "published-species.schema.json#/$defs/speciesRecord" },
         { "$ref": "published-background.schema.json#/$defs/backgroundRecord" },
+        { "$ref": "published-creature.schema.json#/$defs/monsterRecord" },
         {
           "$comment": "An item kept out of the Compendium's list: its published record plus the flag.",
           "type": "object",

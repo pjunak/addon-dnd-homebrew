@@ -133,3 +133,14 @@ func TestTheSampleBackgroundsAreValid(t *testing.T) {
 		t.Fatalf("report:\n%s", out.String())
 	}
 }
+
+func TestTheSampleCreaturesAreValid(t *testing.T) {
+	var out bytes.Buffer
+	if err := run([]string{"../../docs/examples/sample-creatures.json"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(out.String(), "VALID: 2 new, 0 changed, 0 unchanged, 0 removed (merge).") ||
+		!strings.Contains(out.String(), "create homebrew_creatures/mire-lanterns") {
+		t.Fatalf("report:\n%s", out.String())
+	}
+}

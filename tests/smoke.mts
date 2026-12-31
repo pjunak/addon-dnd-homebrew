@@ -78,6 +78,7 @@ void test("compiled entry binds both routes and the wiki provider and disposes i
         ["homebrew.route", "element"],
         ["gallery.route", "element"],
         ["homebrew.wiki", "model-provider"],
+        ["hidden-creatures.wiki", "model-provider"],
       ],
     );
     assert.equal(definitions.size, 2);

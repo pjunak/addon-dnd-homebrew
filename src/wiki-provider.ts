@@ -6,20 +6,28 @@ import { describeFocus } from "./focus.js";
 import { fold, plainText, revealed, served } from "./gallery-model.js";
 import { describeGrants } from "./grants.js";
 import { describeGear } from "./magic-gear.js";
-import { idPrefix, isRecord, type Published, type Rarity } from "./model.js";
+import {
+  abilities,
+  flattenCreature,
+  idPrefix,
+  isRecord,
+  type Creature,
+  type MonsterRecord,
+  type Published,
+  type Rarity,
+} from "./model.js";
+import { abilityModifier } from "./creature-editor.js";
 import type { HomebrewRepository, PublishedState } from "./repository.js";
 
-/** Published records shared by every wiki request until the data changes. */
-export class PublishedCache {
-  readonly #repository: Pick<HomebrewRepository, "published">;
-  readonly #signal: AbortSignal;
-  #pending: Promise<PublishedState> | undefined;
-  constructor(repository: Pick<HomebrewRepository, "published">, signal: AbortSignal) {
-    this.#repository = repository;
-    this.#signal = signal;
+/** Stored homebrew shared by every wiki request until the data changes. */
+export class Cached<T> {
+  readonly #load: () => Promise<T>;
+  #pending: Promise<T> | undefined;
+  constructor(load: () => Promise<T>) {
+    this.#load = load;
   }
-  get(): Promise<PublishedState> {
-    this.#pending ??= this.#repository.published(this.#signal).catch((error: unknown) => {
+  get(): Promise<T> {
+    this.#pending ??= this.#load().catch((error: unknown) => {
       this.#pending = undefined;
       throw error;
     });
@@ -27,6 +35,11 @@ export class PublishedCache {
   }
   invalidate(): void {
     this.#pending = undefined;
+  }
+}
+export class PublishedCache extends Cached<PublishedState> {
+  constructor(repository: Pick<HomebrewRepository, "published">, signal: AbortSignal) {
+    super(() => repository.published(signal));
   }
 }
 
@@ -58,18 +71,51 @@ export async function provideReferences(
   signal: AbortSignal,
   t: () => Translator,
 ): Promise<unknown> {
+  return answer(raw, signal, async () => {
+    const state = await cache.get();
+    const visible = revealed(state);
+    return {
+      find: (label, hint) => resolve(state, visible, label, hint),
+      preview: (record) => itemPreview(record, t()),
+      describe: (record) => plainText(record.record.text, 500),
+      search: (needle) => visible.filter((record) => fold(record.record.name).includes(needle)),
+      match: (record) => ({
+        label: record.record.name,
+        description: [record.setName, record.record.rarity].filter(Boolean).join(" · "),
+        hint: `magic-item:${record.id}`,
+      }),
+      target,
+    };
+  });
+}
+
+/** What one provider answers with: how it finds, searches and shows its records. */
+interface Source<R> {
+  readonly find: (label: string, hint: string) => R | undefined;
+  readonly search: (needle: string) => readonly R[];
+  readonly preview: (record: R) => WikiPreview;
+  readonly describe: (record: R) => string;
+  readonly match: (record: R) => Pick<Match, "label" | "description" | "hint">;
+  readonly target: (record: R) => Match["target"];
+}
+/** One wiki-links.v1 request against a source, loaded only when it is needed. */
+async function answer<R>(
+  raw: unknown,
+  signal: AbortSignal,
+  load: () => Promise<Source<R>>,
+): Promise<unknown> {
   signal.throwIfAborted();
   if (!isRecord(raw) || raw["contractVersion"] !== "wiki-links.v1")
     throw new TypeError("Invalid wiki request");
   if (raw["operation"] === "preview") {
     const reference = raw["reference"];
     if (!validReference(reference)) throw new TypeError("Invalid reference");
-    const state = await cache.get();
+    const source = await load();
     signal.throwIfAborted();
-    const record = resolve(state, revealed(state), reference.label, reference.hint);
+    const record = source.find(reference.label, reference.hint);
     return {
       contractVersion: "wiki-links.v1",
-      ...(record ? { preview: itemPreview(record, t()) } : {}),
+      ...(record ? { preview: source.preview(record) } : {}),
     };
   }
   if (raw["operation"] === "search") {
@@ -86,19 +132,17 @@ export async function provideReferences(
       throw new TypeError("Invalid reference search");
     const needle = fold(query.trim());
     if (!needle) return { contractVersion: "wiki-links.v1", matches: [] };
-    const state = await cache.get();
+    const source = await load();
     signal.throwIfAborted();
     return {
       contractVersion: "wiki-links.v1",
-      matches: revealed(state)
-        .filter((record) => fold(record.record.name).includes(needle))
+      matches: source
+        .search(needle)
         .slice(0, limit)
         .map((record, index): Match => ({
           index,
-          label: record.record.name,
-          description: [record.setName, record.record.rarity].filter(Boolean).join(" · "),
-          hint: `magic-item:${record.id}`,
-          target: target(record),
+          ...source.match(record),
+          target: source.target(record),
         })),
     };
   }
@@ -108,26 +152,107 @@ export async function provideReferences(
   for (const reference of references)
     if (!validReference(reference)) throw new TypeError("Invalid reference");
   if (references.length === 0) return { contractVersion: "wiki-links.v1", matches: [] };
-  const state = await cache.get();
+  const source = await load();
   signal.throwIfAborted();
-  const visible = revealed(state);
   return {
     contractVersion: "wiki-links.v1",
     matches: (references as { label: string; hint: string }[]).flatMap(
       (reference, index): Match[] => {
-        const record = resolve(state, visible, reference.label, reference.hint);
+        const record = source.find(reference.label, reference.hint);
         return record
           ? [
               {
                 index,
-                label: record.record.name,
-                description: plainText(record.record.text, 500),
-                target: target(record),
+                label: source.match(record).label,
+                description: source.describe(record),
+                target: source.target(record),
               },
             ]
           : [];
       },
     ),
+  };
+}
+
+interface HiddenCreature {
+  readonly creature: Creature;
+  readonly record: MonsterRecord;
+}
+/**
+ * Answers the DM's links to stat blocks players cannot see yet, by their
+ * exact `monster:hb.*` id; players have no such provider, so for them the
+ * reference is not there. Once published, the Compendium answers the same
+ * link for everyone, so this leaves it alone.
+ */
+export async function provideHiddenCreatures(
+  drafts: Pick<Cached<readonly Creature[]>, "get">,
+  published: Pick<PublishedCache, "get">,
+  raw: unknown,
+  signal: AbortSignal,
+  t: () => Translator,
+): Promise<unknown> {
+  return answer(raw, signal, async (): Promise<Source<HiddenCreature>> => {
+    const [creatures, state] = await Promise.all([drafts.get(), published.get()]);
+    const live = new Set(
+      [...state.creatures.values()].flatMap(({ value }) => value.records.map(({ id }) => id)),
+    );
+    const hidden = creatures.flatMap((creature) =>
+      flattenCreature(creature)
+        .records.filter((record) => !live.has(record.id))
+        .map((record): HiddenCreature => ({ creature, record })),
+    );
+    return {
+      find: (_label, hint) => hidden.find(({ record }) => hint.trim() === `monster:${record.id}`),
+      search: (needle) => hidden.filter(({ record }) => fold(record.name).includes(needle)),
+      preview: ({ record }) => creaturePreview(record, t()),
+      describe: ({ record }) => `${record.type}, ${record.alignment}`,
+      match: ({ record }) => ({
+        label: record.name,
+        description: [t()("Hidden"), record.type].join(" · "),
+        hint: `monster:${record.id}`,
+      }),
+      target: ({ creature }) => ({ route: "homebrew.route", query: [["creature", creature.id]] }),
+    };
+  });
+}
+/** The stat block as the Compendium's own card shows it, marked as hidden. */
+function creaturePreview(record: MonsterRecord, t: Translator): WikiPreview {
+  // "21 (6d6)" and "1 (XP 200; PB +2)" show the bracket as a note.
+  const split = (label: string, value: string) => {
+    const match = /^(\S+)\s+\((.*)\)$/u.exec(value);
+    return {
+      label: line(label, 60),
+      value: line(match?.[1] ?? value, 1_000),
+      ...(match?.[2] ? { note: line(match[2], 120) } : {}),
+    };
+  };
+  const { body, cut } = paragraphs(record.text, 8_000);
+  return {
+    title: line(record.name, 200),
+    kind: line(t("Creature"), 80),
+    subtitle: line(`${record.type}, ${record.alignment}`, 300),
+    badges: [{ label: line(t("Hidden"), 60), tone: "neutral" }],
+    tiles: [
+      { label: line(t("Armor Class"), 60), value: String(record.ac) },
+      split(t("Hit Points"), record.hp),
+      { label: line(t("Speed"), 60), value: line(record.speed, 1_000) },
+      split(t("Challenge Rating"), record.cr),
+    ],
+    scores: abilities.map((ability) => ({
+      label: line(t(ability), 60),
+      value: abilityModifier(record.stats[ability]),
+      note: String(record.stats[ability]),
+    })),
+    ...(record.traits.length
+      ? {
+          pairs: record.traits.map((trait) => ({
+            label: line(t(trait.name), 60),
+            value: line(trait.text, 1_000),
+          })),
+        }
+      : {}),
+    ...(body ? { body: body.replace(/[^\P{Cc}\n\t]/gu, " ").slice(0, 12_000) } : {}),
+    more: cut,
   };
 }
 

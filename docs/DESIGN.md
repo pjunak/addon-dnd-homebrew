@@ -22,7 +22,9 @@ in the Compendium's shape ([format](FORMAT.md#published-spell)); a spell's
 no change. A species publishes as one `species` record with its lineages inside
 it ([format](FORMAT.md#published-species)), and a background as one
 `background` record ([format](FORMAT.md#published-background)); the Builder
-lists both beside the Compendium's.
+lists both beside the Compendium's. A creature is one draft with all its stat
+blocks, since the DM names, reveals and withdraws them together, and publishes
+one `monster` record per block ([format](FORMAT.md#published-creature)).
 
 ## Drafts and publishing
 
@@ -30,9 +32,10 @@ Any change to served rules data makes every character sheet ask its owner to
 adopt the new rules on the next save. Editing drafts never does that; only
 **Publish** writes `homebrew_published`, `homebrew_published_subclasses`,
 `homebrew_published_feats`, `homebrew_published_spells`,
-`homebrew_published_species` and `homebrew_published_backgrounds` and moves the
+`homebrew_published_species`, `homebrew_published_backgrounds` and
+`homebrew_published_creatures` and moves the
 revision in `homebrew_meta`, in one transaction guarded by the revisions of all
-fourteen collections. An unchanged publish writes nothing.
+sixteen collections. An unchanged publish writes nothing.
 
 The worker's catalog revision is `<meta document revision>-<hash of the served
 records>`. The Engine calls `catalog` on every evaluation, so the warm path is
@@ -119,11 +122,18 @@ armor focus shares the base item's bonus field rather than repeating it.
 Character sheets evaluate with the viewer's authority, so `homebrew_published`,
 `homebrew_published_subclasses`, `homebrew_published_feats`,
 `homebrew_published_spells`, `homebrew_published_species`,
-`homebrew_published_backgrounds` and `homebrew_meta` are public collections.
+`homebrew_published_backgrounds`, `homebrew_published_creatures` and
+`homebrew_meta` are public collections.
 Drafts are DM-only. *Visible to players* is presentation: it decides what the
 gallery, the wiki search and the Compendium list. The worker serves a hidden or
 retired item with `unlisted: true`, which keeps it out of the Compendium's list. An exact `magic-item:hb.<id>` reference resolves regardless, because the sheet
 asking already holds the item. A truly secret item stays unpublished.
+
+A creature needs no such exception, because no character sheet depends on it.
+Publishing therefore leaves hidden creatures out and empties the document of one
+that is hidden again. The `hidden-creatures.wiki` provider, declared for the DM
+only, answers `monster:hb.*` references from the drafts while the record is not
+published; afterwards the Compendium answers the same reference for everyone.
 
 Public collections are writable by players through the raw data API, like
 every public add-on collection. The worker validates each served record and
@@ -140,7 +150,8 @@ kind of homebrew keeps its own definitions in its own schema file
 (`homebrew-feat.schema.json` holds the prerequisite vocabulary,
 `homebrew-spell.schema.json` the spell's fields, `homebrew-species.schema.json`
 the species' sizes, speeds, traits and lineages,
-`homebrew-background.schema.json` the background's), which leaves the existing
+`homebrew-background.schema.json` the background's,
+`homebrew-creature.schema.json` the stat block's), which leaves the existing
 collections untouched.
 
 ## Limits
@@ -195,7 +206,10 @@ collections untouched.
   their ids, so publishing needs no rules data and gives the same text
   everywhere. The Engine skips an origin feat it does not know without a
   message.
-- The wiki provider resolves items only. The Compendium lists every other
+- A stat block is what the books print: lines and text, with numbers only where
+  something reads them (ability scores, Armor Class, challenge rating, speeds).
+  Nothing computes hit points or attack bonuses from the scores.
+- `homebrew.wiki` resolves items only. The Compendium lists every other
   published kind beside its own entries and answers links to it. The worker's
   `homebrew` book record says so with `ownLinks: ["magic-item"]`; without it both
   add-ons would answer a link to an item and the host would leave it unresolved.

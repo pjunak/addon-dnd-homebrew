@@ -669,3 +669,37 @@ func TestServesPublishedBackgrounds(t *testing.T) {
 		t.Fatalf("a withdrawn background must not be served: %v", failure)
 	}
 }
+
+func TestServesTheStatBlocksOfPublishedCreatures(t *testing.T) {
+	data := newFakeData()
+	body, err := os.ReadFile("../../tests/fixtures/creatures.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Published json.RawMessage `json:"published"`
+	}
+	if err := json.Unmarshal(body, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	broken := json.RawMessage(strings.Replace(strings.ReplaceAll(string(fixture.Published), "mire-lanterns", "broken"), `"ac": 13`, `"ac": 0`, 1))
+	publish(t, data, fixtureRecords(t)[:1])
+	data.put(homebrew.PublishedCreaturesCollection, "hb.mire-lanterns", fixture.Published)
+	data.put(homebrew.PublishedCreaturesCollection, "hb.broken", broken)
+	data.put(homebrew.PublishedCreaturesCollection, "hb.hidden", json.RawMessage(`{"id":"hb.hidden","schemaVersion":1,"creatureId":"hidden","withdrawn":true,"records":[]}`))
+	var log bytes.Buffer
+	handler, _ := New(data, &log)
+	set := catalogSet(t, handler)
+	assertEngineCatalog(t, set)
+	if kinds := set["kinds"].(map[string]any); kinds["monster"].(float64) != 2 {
+		t.Fatalf("kinds %v", kinds)
+	}
+	if !strings.Contains(log.String(), "published creature \"hb.broken\"") {
+		t.Fatalf("an invalid creature must be reported: %q", log.String())
+	}
+	got := call(t, handler, "get", `{"setId":"rules","kind":"monster","id":"hb.mire-lanterns.elder"}`)["record"].(map[string]any)
+	value := got["value"].(map[string]any)
+	if value["group"] != "Mire Lanterns" || value["crValue"].(float64) != 3 || value["book"] != "homebrew" {
+		t.Fatalf("stat block %v", got)
+	}
+}

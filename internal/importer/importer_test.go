@@ -118,6 +118,8 @@ func decodeDraft(collection string, body json.RawMessage) error {
 		_, err = homebrew.DecodeSpecies(body)
 	case homebrew.BackgroundsCollection:
 		_, err = homebrew.DecodeBackground(body)
+	case homebrew.CreaturesCollection:
+		_, err = homebrew.DecodeCreature(body)
 	default:
 		_, err = homebrew.DecodeItem(body)
 	}
@@ -413,7 +415,7 @@ func TestBundleContributionsPlanWithoutWritingOrKeepingAToken(t *testing.T) {
 	for _, guard := range plan.ExpectedDataSets {
 		guarded[guard.DataID] = guard.Revision
 	}
-	if len(guarded) != 7 || guarded[homebrew.SpellsCollection] != 7 {
+	if len(guarded) != 8 || guarded[homebrew.SpellsCollection] != 7 {
 		t.Fatalf("guards %v", plan.ExpectedDataSets)
 	}
 	if len(plan.Mutations) == 0 || store.commits != 0 || len(handler.plans) != 0 {

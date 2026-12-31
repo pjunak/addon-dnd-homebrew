@@ -1,8 +1,8 @@
 # D&D Homebrew
 
 D&D Homebrew lets the DM create and import custom magic items, **item
-sets**, **subclasses**, **feats**, **spells**, **species** and **backgrounds** for TTRPG Codex, then use them
-on character sheets. A set holds what its items share: item type, rarity, attunement, body placements, a
+sets**, **subclasses**, **feats**, **spells**, **species**, **backgrounds** and **creatures** for TTRPG Codex. Everything but
+creatures is then used on character sheets. A set holds what its items share: item type, rarity, attunement, body placements, a
 shared description, a curse and optionally a condition every item gives. Each
 item adds its own description and, where the D&D Engine can apply them,
 effects such as +1 Armor Class and properties such as Advantage, limited uses
@@ -14,9 +14,9 @@ vocabulary. A feat has a category, a prerequisite and the same grants, such as
 an ability score increase or spells. A spell has its level, school, stat block
 and text, and joins the spell lists of the classes it names. A species has
 its size, speeds, senses, traits and lineages, with the same grants, and a
-background its ability scores, origin feat, proficiencies and equipment. More kinds of
-homebrew will join this add-on, published together and imported from the same
-file format.
+background its ability scores, origin feat, proficiencies and equipment. A
+creature has one or more complete stat blocks. All kinds are published
+together and imported from the same file format.
 
 Its texts, in English and Czech, live in `message-catalog.v1` files under
 `locales/` and follow the reader's language through the host's `ui.i18n`.
@@ -33,6 +33,7 @@ homebrew_published_feats         one feat record per feat
 homebrew_published_spells        one spell record per spell
 homebrew_published_species       one species record per species
 homebrew_published_backgrounds   one background record per background
+homebrew_published_creatures     one monster record per stat block
         │                        (all readable by players)
         │ dnd5e.rules-data (worker)
         ▼
@@ -54,13 +55,16 @@ D&D Engine ── merges with the Compendium ──► Character Sheets
   item on a sheet or in an article shows a preview card (rarity, attunement,
   weight, description and effects), and `[[Runestone: Ward]]` links in
   campaign articles resolve to the gallery.
+- A creature the DM has not shown to players is not published at all. For the
+  DM alone, a second wiki provider answers links to its stat blocks from the
+  drafts, so an article can prepare them; players see nothing there.
 - Install it next to the D&D 5.5e Compendium, which supplies the ruleset. This
   add-on never publishes a ruleset.
 
 ## Use it
 
 1. **Homebrew** (DM sidebar): create an item, a set, a subclass, a feat, a
-   spell, a species or a background, or import a file. Drafts are private to the DM and never touch character sheets. A
+   spell, a species, a background or a creature, or import a file. Drafts are private to the DM and never touch character sheets. A
    new item first asks **What are you making?**: a +1 weapon, armor or shield,
    a spellcasting focus, a bonus to a statistic, an ability score item, a
    spell cast from the item, a resistance, a container, a potion or a story
@@ -112,6 +116,8 @@ D&D Engine ── merges with the Compendium ──► Character Sheets
 11. **New background** creates a background: the three abilities it raises,
     its origin feat (the Compendium's or this campaign's), skill and tool
     proficiencies, equipment, and anything else it grants.
+12. **New creature** creates a monster or a person with one or more stat
+    blocks. It starts hidden; see [Creatures](#creatures).
 
 ### What the Engine can apply
 
@@ -237,6 +243,24 @@ and equipment lines as the books print them. The
 [sample backgrounds](docs/examples/sample-backgrounds.json) show one with a
 preset feat choice and one with this campaign's feat and a tool choice.
 
+### Creatures
+
+A creature follows the open rules' bestiary: one name, such as Mire Lanterns,
+with one or more stat blocks, such as a weak one and an elder. Every stat block
+is complete on its own. **Add a variant** starts as a copy of the block being
+edited, so only the differences need typing. Traits and actions are text under
+their printed headings, and the page fills in the experience points and
+Proficiency Bonus of the challenge rating.
+
+A new creature is hidden. While it is, only the DM sees it: here, in article
+links and in search. Switch on *Visible to players* and **Publish** to put it
+into the Compendium's bestiary, grouped under its name; switch it off and
+publish again to take it away. Link a stat block in an article as
+`[[the elder|monster:hb.mire-lanterns.elder]]`, or show the whole block with
+`![[Elder Mire Lantern|monster:hb.mire-lanterns.elder]]` on a line of its own.
+The [sample creatures](docs/examples/sample-creatures.json) show one with two
+stat blocks and a hidden one.
+
 ### Change and remove published items
 
 - Editing an item changes its record at the next publish; characters keep the
@@ -249,8 +273,9 @@ preset feat choice and one with this campaign's feat and a tool choice.
   `hb.<item id>`. The same holds for a subclass (`hb.<subclass id>`), its
   features (`hb.<subclass id>.<feature id>`), a feat (`hb.<feat id>`), a
   spell (`hb.<spell id>`), a species (`hb.<species id>`) and its lineages,
-  and a background (`hb.<background id>`). Deleting a published subclass,
-  feat, spell, species or background withdraws it like an item.
+  a background (`hb.<background id>`) and a creature's stat blocks
+  (`hb.<creature id>.<stat block id>`), which article links name. Deleting a published subclass,
+  feat, spell, species, background or creature withdraws it like an item.
 
 ## Import and export
 
@@ -275,7 +300,8 @@ only the sample files ([items](docs/examples/sample-items.json),
 [feats](docs/examples/sample-feats.json),
 [spells](docs/examples/sample-spells.json),
 [species](docs/examples/sample-species.json),
-[backgrounds](docs/examples/sample-backgrounds.json)); keep your own import files
+[backgrounds](docs/examples/sample-backgrounds.json),
+[creatures](docs/examples/sample-creatures.json)); keep your own import files
 outside it, and use **Export** to take a copy of a campaign's drafts.
 
 The permanent add-on namespace is `dnd-homebrew`.
@@ -296,10 +322,13 @@ The permanent add-on namespace is `dnd-homebrew`.
 | `homebrew_published_species` | public | Each species' record the worker serves |
 | `homebrew_backgrounds` | DM | Background drafts |
 | `homebrew_published_backgrounds` | public | Each background's record the worker serves |
+| `homebrew_creatures` | DM | Creature drafts with their stat blocks |
+| `homebrew_published_creatures` | public | The stat block records of each creature players can see |
 
 Published records must be player-readable because each player's sheet evaluates
 them with that player's authority. *Visible to players* only controls the
 gallery, the wiki search and the Compendium's list; keep a secret item unpublished until it is handed out.
+A creature is different: while it is hidden, publishing leaves it out.
 The [design notes](docs/DESIGN.md) explain the publish revision, withdrawal and
 the limits.
 

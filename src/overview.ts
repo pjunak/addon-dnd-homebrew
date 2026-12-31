@@ -2,7 +2,8 @@ import type { Translator } from "./catalogs.js";
 import { badge, compactAction, element } from "./fields.js";
 import { createHomebrewIcon } from "./icons.js";
 
-export type KindKey = "item" | "set" | "subclass" | "feat" | "spell" | "species" | "background";
+export type KindKey =
+  "item" | "set" | "subclass" | "feat" | "spell" | "species" | "background" | "creature";
 
 /** One kind of homebrew; its words are English and translated where shown. */
 export interface HomebrewKind {
@@ -77,6 +78,15 @@ export const homebrewKinds: readonly HomebrewKind[] = [
     newLabel: "New background",
     about:
       "A background for character creation: the abilities it raises, its origin feat, skills, tools and equipment.",
+    published: true,
+  },
+  {
+    key: "creature",
+    one: "Creature",
+    many: "Creatures",
+    newLabel: "New creature",
+    about:
+      "A monster or a person with one or more stat blocks, such as a goblin warrior and a goblin boss. Only you see it until you show it to players.",
     published: true,
   },
 ];

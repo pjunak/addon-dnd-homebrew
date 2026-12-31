@@ -5,7 +5,12 @@ import { ReferenceLoader } from "./references.js";
 import { HomebrewRepository } from "./repository.js";
 import { registerRuntime } from "./runtime.js";
 import type { AddonContext, Disposable } from "./sdk.js";
-import { PublishedCache, provideReferences } from "./wiki-provider.js";
+import {
+  Cached,
+  PublishedCache,
+  provideHiddenCreatures,
+  provideReferences,
+} from "./wiki-provider.js";
 
 export async function activate(context: AddonContext): Promise<Disposable> {
   context.capabilities.require("data.transactions");
@@ -29,7 +34,11 @@ export async function activate(context: AddonContext): Promise<Disposable> {
     context.signal,
   );
   const references = new PublishedCache(repository, context.signal);
-  const unsubscribe = repository.subscribe(() => references.invalidate(), context.signal);
+  const creatures = new Cached(() => repository.creatures(context.signal));
+  const unsubscribe = repository.subscribe(() => {
+    references.invalidate();
+    creatures.invalidate();
+  }, context.signal);
   const unregister = registerRuntime(context.addon.generation, {
     repository,
     importer,
@@ -51,6 +60,13 @@ export async function activate(context: AddonContext): Promise<Disposable> {
       kind: "model-provider",
       provide: (request, { signal }) =>
         provideReferences(references, request, signal, () => translator(context.i18n)),
+    }),
+    context.ui.bind("hidden-creatures.wiki", {
+      kind: "model-provider",
+      provide: (request, { signal }) =>
+        provideHiddenCreatures(creatures, references, request, signal, () =>
+          translator(context.i18n),
+        ),
     }),
   ];
   let disposed = false;

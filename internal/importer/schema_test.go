@@ -74,9 +74,11 @@ func TestStoredShapesMatchCollectionSchemas(t *testing.T) {
 		speciesServe = "published-species.schema.json"
 		bgDraft      = "homebrew-background.schema.json"
 		bgServe      = "published-background.schema.json"
+		beastDraft   = "homebrew-creature.schema.json"
+		beastServe   = "published-creature.schema.json"
 		itemEffects  = "homebrew-effects.schema.json#/$defs/effects"
 	)
-	schemas := compileSchemas(t, setSchema, itemSchema, recordSchema, servedSchema, engineGrants, recordGrants, itemGrants, featSchema, featRecord, spellSchema, spellRecord, speciesDraft, speciesServe, bgDraft, bgServe, itemEffects)
+	schemas := compileSchemas(t, setSchema, itemSchema, recordSchema, servedSchema, engineGrants, recordGrants, itemGrants, featSchema, featRecord, spellSchema, spellRecord, speciesDraft, speciesServe, bgDraft, bgServe, beastDraft, beastServe, itemEffects)
 	accept := func(name, label string, body []byte) {
 		t.Helper()
 		if err := validate(t, schemas[name], label, body); err != nil {
@@ -120,6 +122,8 @@ func TestStoredShapesMatchCollectionSchemas(t *testing.T) {
 				name = speciesDraft
 			case homebrew.BackgroundsCollection:
 				name = bgDraft
+			case homebrew.CreaturesCollection:
+				name = beastDraft
 			}
 			accept(name, mutation.Reference.DataID+"/"+mutation.Key, mutation.Value.(json.RawMessage))
 		}
@@ -174,12 +178,13 @@ func TestStoredShapesMatchCollectionSchemas(t *testing.T) {
 		accept(servedSchema, fmt.Sprintf("published subclass record %d (served)", index+1), record)
 	}
 
-	// Feats, spells, species and backgrounds: every valid draft, the published document and its served record.
+	// The other kinds: every valid draft, the published document and its served records.
 	for _, kind := range []struct{ label, fixture, draft, published string }{
 		{"feat", "feats.json", featSchema, featRecord},
 		{"spell", "spells.json", spellSchema, spellRecord},
 		{"species", "species.json", speciesDraft, speciesServe},
 		{"background", "backgrounds.json", bgDraft, bgServe},
+		{"creature", "creatures.json", beastDraft, beastServe},
 	} {
 		var fixture struct {
 			Valid     []json.RawMessage `json:"valid"`
@@ -193,12 +198,18 @@ func TestStoredShapesMatchCollectionSchemas(t *testing.T) {
 		}
 		accept(kind.published, "published "+kind.label, fixture.Published)
 		var served struct {
-			Record json.RawMessage `json:"record"`
+			Record  json.RawMessage   `json:"record"`
+			Records []json.RawMessage `json:"records"`
 		}
 		if json.Unmarshal(fixture.Published, &served) != nil {
 			t.Fatal("published " + kind.label)
 		}
-		accept(servedSchema, "published "+kind.label+" (served)", served.Record)
+		if served.Record != nil {
+			served.Records = []json.RawMessage{served.Record}
+		}
+		for _, record := range served.Records {
+			accept(servedSchema, "published "+kind.label+" (served)", record)
+		}
 	}
 
 	var effects struct {

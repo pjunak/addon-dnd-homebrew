@@ -558,6 +558,36 @@
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: var(--space-2);
 }
+/* A creature's stat blocks: tabs over the one block being edited. */
+.hb-block-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.hb-block-tabs[hidden],
+.hb-stat-block[hidden] {
+  display: none;
+}
+.hb-block-tabs > [aria-pressed="true"] {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+.hb-stat-block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.hb-scores,
+.hb-stat-lines {
+  display: grid;
+  gap: var(--space-2) var(--space-3);
+}
+.hb-scores {
+  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+}
+.hb-stat-lines {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
 .hb-feature > button[data-ui-variant="danger"] {
   justify-self: start;
 }

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": false,
+  "required": ["id", "schemaVersion", "creatureId", "withdrawn", "records"],
+  "properties": {
+    "id": { "type": "string", "maxLength": 67, "pattern": "^hb\\.[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "schemaVersion": { "$ref": "homebrew-common.schema.json#/$defs/schemaVersion" },
+    "creatureId": { "$ref": "homebrew-common.schema.json#/$defs/id" },
+    "withdrawn": { "type": "boolean" },
+    "records": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/monsterRecord" } }
+  },
+  "$comment": "Players can read this collection, so a creature hidden again keeps none of its stat blocks here.",
+  "if": { "properties": { "withdrawn": { "const": true } } },
+  "then": { "properties": { "records": { "maxItems": 0 } } },
+  "else": { "properties": { "records": { "minItems": 1 } } },
+  "$defs": {
+    "distance": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "monsterRecord": {
+      "$comment": "The Compendium's monster record (its data/SCHEMA.md).",
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "id", "name", "edition", "book", "size", "creatureType", "type", "alignment", "ac", "hp", "speed", "stats", "cr", "crValue", "traits", "text"],
+      "properties": {
+        "kind": { "const": "monster" },
+        "id": { "type": "string", "maxLength": 132, "pattern": "^hb\\.[a-z0-9]+(?:-[a-z0-9]+)*\\.[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "name": { "$ref": "homebrew-common.schema.json#/$defs/name" },
+        "group": { "$ref": "homebrew-common.schema.json#/$defs/name" },
+        "edition": { "const": "2024" },
+        "book": { "const": "homebrew" },
+        "size": { "$ref": "homebrew-creature.schema.json#/$defs/size" },
+        "creatureType": { "$ref": "homebrew-creature.schema.json#/$defs/line" },
+        "type": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "alignment": { "$ref": "homebrew-creature.schema.json#/$defs/line" },
+        "ac": { "$ref": "homebrew-creature.schema.json#/$defs/ac" },
+        "hp": { "$ref": "homebrew-creature.schema.json#/$defs/line" },
+        "speed": { "$ref": "homebrew-creature.schema.json#/$defs/line" },
+        "speeds": {
+          "$comment": "The speed line as numbers, which form choices such as Wild Shape filter by.",
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {
+            "walk": { "$ref": "#/$defs/distance" }, "burrow": { "$ref": "#/$defs/distance" }, "climb": { "$ref": "#/$defs/distance" },
+            "fly": { "$ref": "#/$defs/distance" }, "swim": { "$ref": "#/$defs/distance" }
+          }
+        },
+        "stats": { "$ref": "homebrew-creature.schema.json#/$defs/stats" },
+        "cr": { "$ref": "homebrew-creature.schema.json#/$defs/line" },
+        "crValue": { "type": "number", "minimum": 0, "maximum": 30 },
+        "traits": {
+          "type": "array", "maxItems": 8,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "text"],
+            "properties": { "name": { "$ref": "homebrew-common.schema.json#/$defs/name" }, "text": { "$ref": "homebrew-creature.schema.json#/$defs/line" } }
+          }
+        },
+        "text": { "$ref": "homebrew-common.schema.json#/$defs/markdown" }
+      }
+    }
+  }
+}
