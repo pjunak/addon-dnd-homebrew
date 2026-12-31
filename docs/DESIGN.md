@@ -202,5 +202,3 @@ collections untouched.
 - If the worker stops, the Engine cannot read its rules sources and character
   editing pauses; saved sheets stay readable. Disable the add-on to remove it
   from the Engine's sources.
-- The Import Center shows a generic message when a preview fails; the Homebrew
-  Items page and `cmd/check-homebrew` name the exact problem.

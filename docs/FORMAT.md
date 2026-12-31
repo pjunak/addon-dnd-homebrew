@@ -1,8 +1,8 @@
 # Homebrew format
 
-One JSON document holds item sets, items, subclasses, feats, spells, species and backgrounds. Import it from
-**Homebrew → Import file** or from the DM Tools Import Center; **Export**
-writes the same shape. Files are limited to 2 MiB and 256 changes per import.
+One JSON document holds item sets, items, subclasses, feats, spells, species
+and backgrounds. Import it from **Homebrew → Import file**; **Export** writes
+the same shape. Files are limited to 2 MiB and 256 changes per import.
 
 ```json
 {

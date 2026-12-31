@@ -499,7 +499,7 @@ func storedValue(body json.RawMessage, revision int64) stored {
 	return stored{body: body, revision: revision}
 }
 
-// The Import Center translates the adapter's label, description, warnings
+// A page translates the adapter's label, description, warnings
 // and fixed-sentence problems through Homebrew's catalog, which keys texts by
 // their English wording; the responses keep their contract.
 func TestImportTextsCarryCatalogKeys(t *testing.T) {

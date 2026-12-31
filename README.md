@@ -254,13 +254,12 @@ preset feat choice and one with this campaign's feat and a tool choice.
 
 ## Import and export
 
-Import a `dnd-homebrew` JSON file from **Homebrew → Import file** or
-from the DM Tools Import Center. The page checks the file first and names the
-exact entry that is wrong; the worker then shows a review of what will change.
-**Export** downloads every draft in the same format. See the
-[format reference](docs/FORMAT.md), which also explains how to write a large
-file (by hand or with an AI assistant) and check it offline with
-`go run ./cmd/check-homebrew`.
+Import a `dnd-homebrew` JSON file from **Homebrew → Import file**. The page
+checks the file first and names the exact entry that is wrong; the worker then
+shows a review of what will change. **Export** downloads every draft in the
+same format. See the [format reference](docs/FORMAT.md), which also explains
+how to write a large file (by hand or with an AI assistant) and check it
+offline with `go run ./cmd/check-homebrew`.
 
 A host campaign bundle, chosen on the site's DM page, can carry homebrew drafts
 beside new characters and locations: see
