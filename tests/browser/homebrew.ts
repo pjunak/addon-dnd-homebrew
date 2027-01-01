@@ -168,6 +168,7 @@ const ui: AddonContext["ui"] = {
   enhance() {
     return { refresh() {}, dispose() {} };
   },
+  provideMenu() {},
   async showRuleDetails() {},
   navigate: () => false,
   declarations: () => [],

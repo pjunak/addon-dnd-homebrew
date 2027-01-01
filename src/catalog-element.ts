@@ -96,7 +96,7 @@ import { speciesEditor, type SpeciesEditor } from "./species-editor.js";
 import { spellEditor, spellLevelLabel, type SpellEditor } from "./spell-editor.js";
 import { mechanicsEditor, type MechanicsEditor } from "./subclass-editor.js";
 import { fieldLabel } from "./vocabulary.js";
-import type { ContributionContext } from "./sdk.js";
+import type { ContributionContext, Menu } from "./sdk.js";
 
 const catalogElementTag = "dnd-homebrew-catalog";
 
@@ -110,23 +110,21 @@ type StoredDraft =
   | Stored<Background>
   | Stored<Creature>;
 
+interface DraftSelection {
+  readonly kind:
+    "set" | "item" | "subclass" | "feat" | "spell" | "species" | "background" | "creature";
+  readonly id: string;
+}
 type Selection =
-  | { readonly kind: "set"; readonly id: string }
-  | { readonly kind: "item"; readonly id: string }
+  | DraftSelection
   | { readonly kind: "new-set" }
   /** `template` prefills the editor, as Duplicate does. */
   | { readonly kind: "new-item"; readonly setId: string; readonly template?: Item }
-  | { readonly kind: "subclass"; readonly id: string }
   | { readonly kind: "new-subclass"; readonly template?: Subclass }
-  | { readonly kind: "feat"; readonly id: string }
   | { readonly kind: "new-feat"; readonly template?: Feat }
-  | { readonly kind: "spell"; readonly id: string }
   | { readonly kind: "new-spell"; readonly template?: Spell }
-  | { readonly kind: "species"; readonly id: string }
   | { readonly kind: "new-species"; readonly template?: Species }
-  | { readonly kind: "background"; readonly id: string }
   | { readonly kind: "new-background"; readonly template?: Background }
-  | { readonly kind: "creature"; readonly id: string }
   | { readonly kind: "new-creature"; readonly template?: Creature };
 
 export function defineCatalogElement(generation?: string): string {
@@ -221,6 +219,7 @@ export function defineCatalogElement(generation?: string): string {
       }
       this.#connection = new AbortController();
       this.#controls = runtime.ui.enhance(this);
+      runtime.ui.provideMenu(this, this.#draftMenu, { signal: this.#signal() });
       this.#refresh = new LiveRefresh(
         () => !this.#dirty && !this.#busy,
         () => void this.#load(),
@@ -702,6 +701,10 @@ export function defineCatalogElement(generation?: string): string {
       const button = element(document, "button", "hb-tree-item");
       button.type = "button";
       button.append(element(document, "span", "hb-tree-name", label));
+      if ("id" in selection) {
+        button.dataset["draftKind"] = selection.kind;
+        button.dataset["draftId"] = selection.id;
+      }
       const current = this.#selection;
       if (
         current &&
@@ -850,7 +853,8 @@ export function defineCatalogElement(generation?: string): string {
       if (selection?.kind === "new-item") return selection.setId;
       return "";
     }
-    async #select(selection: Selection): Promise<void> {
+    /** Opens an editor; false when the DM keeps the unsaved changes instead. */
+    async #select(selection: Selection): Promise<boolean> {
       if (
         this.#dirty &&
         !(await confirmDialog(
@@ -860,7 +864,7 @@ export function defineCatalogElement(generation?: string): string {
           this.#t("Discard changes"),
         ))
       )
-        return;
+        return false;
       this.#selection = selection;
       // A list unfolded with "All records" folds again once a record is picked.
       this.classList.remove("hb-browsing");
@@ -882,7 +886,139 @@ export function defineCatalogElement(generation?: string): string {
       this.#editor
         .querySelector<HTMLElement>("input, select, textarea")
         ?.focus({ preventScroll: true });
+      return true;
     }
+    /** What a stored draft offers besides editing: a copy to start from, and deletion. */
+    #draftActions({ kind, id }: DraftSelection):
+      | {
+          readonly name: string;
+          readonly copy?: Selection;
+          readonly remove: () => Promise<void>;
+        }
+      | undefined {
+      const t = this.#t,
+        drafts = this.#drafts;
+      const find = <T extends { readonly id: string }>(
+        rows: readonly Stored<T>[] | undefined,
+      ): Stored<T> | undefined => rows?.find((entry) => entry.value.id === id);
+      const actions = <T extends { readonly id: string; readonly name: string }>(
+        stored: Stored<T> | undefined,
+        remove: (stored: Stored<T>) => Promise<void>,
+        copy?: (template: T) => Selection,
+      ) =>
+        stored && {
+          name: stored.value.name,
+          remove: () => remove(stored),
+          ...(copy && {
+            copy: copy({
+              ...stored.value,
+              id: "",
+              name: t("{name} (copy)", { name: stored.value.name }),
+            }),
+          }),
+        };
+      switch (kind) {
+        case "set":
+          return actions(find(drafts?.sets), (stored) => this.#deleteSet(stored));
+        case "item":
+          return actions(
+            find(drafts?.items),
+            (stored) => this.#deleteItem(stored),
+            (template) => ({
+              kind: "new-item",
+              setId: template.setId,
+              template: { ...template, retired: false },
+            }),
+          );
+        case "subclass":
+          return actions(
+            find(drafts?.subclasses),
+            (stored) => this.#deleteSubclass(stored),
+            (template) => ({ kind: "new-subclass", template }),
+          );
+        case "feat":
+          return actions(
+            find(drafts?.feats),
+            (stored) => this.#deleteFeat(stored),
+            (template) => ({ kind: "new-feat", template }),
+          );
+        case "spell":
+          return actions(
+            find(drafts?.spells),
+            (stored) => this.#deleteSpell(stored),
+            (template) => ({ kind: "new-spell", template }),
+          );
+        case "species":
+          return actions(
+            find(drafts?.species),
+            (stored) => this.#deleteSpecies(stored),
+            (template) => ({ kind: "new-species", template }),
+          );
+        case "background":
+          return actions(
+            find(drafts?.backgrounds),
+            (stored) => this.#deleteBackground(stored),
+            (template) => ({ kind: "new-background", template }),
+          );
+        case "creature":
+          return actions(
+            find(drafts?.creatures),
+            (stored) => this.#deleteCreature(stored),
+            (template) => ({
+              kind: "new-creature",
+              template: { ...template, playerVisible: false },
+            }),
+          );
+      }
+    }
+    #draftButtons(selection: DraftSelection): HTMLButtonElement[] {
+      const t = this.#t,
+        actions = this.#draftActions(selection);
+      if (!actions) return [];
+      const { copy, remove } = actions;
+      return [
+        ...(copy ? [actionButton(document, t("Duplicate"), () => void this.#select(copy))] : []),
+        actionButton(document, t("Delete"), () => void remove(), "danger"),
+      ];
+    }
+    /** The same actions on a right click or long press of a draft in a list. */
+    #draftMenu = (target: Element): Menu | undefined => {
+      const t = this.#t,
+        row = target.closest<HTMLElement>("[data-draft-id]"),
+        id = row?.dataset["draftId"];
+      if (!row || !id) return undefined;
+      const selection = { kind: row.dataset["draftKind"] as DraftSelection["kind"], id },
+        actions = this.#draftActions(selection);
+      if (!actions) return undefined;
+      const { copy, remove } = actions;
+      return {
+        title: actions.name,
+        items: [
+          { label: t("Open"), icon: "edit", run: () => void this.#select(selection) },
+          ...(copy
+            ? [
+                {
+                  label: t("Duplicate"),
+                  icon: "copy" as const,
+                  disabled: this.#busy,
+                  run: () => void this.#select(copy),
+                },
+              ]
+            : []),
+          {
+            label: t("Delete"),
+            icon: "delete",
+            danger: true,
+            separator: true,
+            disabled: this.#busy,
+            // Deleting closes the open editor, so the draft opens first and
+            // unsaved changes to another one are asked about.
+            run: () =>
+              void this.#select(selection).then((opened) => (opened ? remove() : undefined)),
+          },
+        ],
+      };
+    };
     #setDirty(dirty: boolean): void {
       const changed = this.#dirty !== dirty;
       this.#dirty = dirty;
@@ -1426,10 +1562,7 @@ export function defineCatalogElement(generation?: string): string {
       );
       save.type = "submit";
       actions.append(save);
-      if (stored)
-        actions.append(
-          actionButton(document, t("Delete"), () => void this.#deleteSet(stored), "danger"),
-        );
+      if (stored) actions.append(...this.#draftButtons({ kind: "set", id: stored.value.id }));
       main.append(actions);
       form.addEventListener("submit", (event) => event.preventDefault());
       return form;
@@ -1594,25 +1727,7 @@ export function defineCatalogElement(generation?: string): string {
       );
       save.type = "submit";
       actions.append(save);
-      if (stored)
-        actions.append(
-          actionButton(
-            document,
-            t("Duplicate"),
-            () =>
-              void this.#select({
-                kind: "new-item",
-                setId: stored.value.setId,
-                template: {
-                  ...stored.value,
-                  id: "",
-                  name: t("{name} (copy)", { name: stored.value.name }),
-                  retired: false,
-                },
-              }),
-          ),
-          actionButton(document, t("Delete"), () => void this.#deleteItem(stored), "danger"),
-        );
+      if (stored) actions.append(...this.#draftButtons({ kind: "item", id: stored.value.id }));
       else
         actions.append(
           actionButton(
@@ -1723,23 +1838,7 @@ export function defineCatalogElement(generation?: string): string {
       );
       save.type = "submit";
       actions.append(save);
-      if (stored)
-        actions.append(
-          actionButton(
-            document,
-            t("Duplicate"),
-            () =>
-              void this.#select({
-                kind: "new-subclass",
-                template: {
-                  ...stored.value,
-                  id: "",
-                  name: t("{name} (copy)", { name: stored.value.name }),
-                },
-              }),
-          ),
-          actionButton(document, t("Delete"), () => void this.#deleteSubclass(stored), "danger"),
-        );
+      if (stored) actions.append(...this.#draftButtons({ kind: "subclass", id: stored.value.id }));
       main.append(actions);
       form.addEventListener("submit", (event) => event.preventDefault());
       form.addEventListener("input", () => this.#updateSubclassPreview(form, stored));
@@ -1880,23 +1979,7 @@ export function defineCatalogElement(generation?: string): string {
       );
       save.type = "submit";
       actions.append(save);
-      if (stored)
-        actions.append(
-          actionButton(
-            document,
-            t("Duplicate"),
-            () =>
-              void this.#select({
-                kind: "new-feat",
-                template: {
-                  ...stored.value,
-                  id: "",
-                  name: t("{name} (copy)", { name: stored.value.name }),
-                },
-              }),
-          ),
-          actionButton(document, t("Delete"), () => void this.#deleteFeat(stored), "danger"),
-        );
+      if (stored) actions.append(...this.#draftButtons({ kind: "feat", id: stored.value.id }));
       main.append(actions);
       form.addEventListener("submit", (event) => event.preventDefault());
       return form;
@@ -1953,23 +2036,7 @@ export function defineCatalogElement(generation?: string): string {
       );
       save.type = "submit";
       actions.append(save);
-      if (stored)
-        actions.append(
-          actionButton(
-            document,
-            t("Duplicate"),
-            () =>
-              void this.#select({
-                kind: "new-spell",
-                template: {
-                  ...stored.value,
-                  id: "",
-                  name: t("{name} (copy)", { name: stored.value.name }),
-                },
-              }),
-          ),
-          actionButton(document, t("Delete"), () => void this.#deleteSpell(stored), "danger"),
-        );
+      if (stored) actions.append(...this.#draftButtons({ kind: "spell", id: stored.value.id }));
       main.append(actions);
       form.addEventListener("submit", (event) => event.preventDefault());
       return form;
@@ -2021,24 +2088,7 @@ export function defineCatalogElement(generation?: string): string {
       );
       save.type = "submit";
       actions.append(save);
-      if (stored)
-        actions.append(
-          actionButton(
-            document,
-            t("Duplicate"),
-            () =>
-              void this.#select({
-                kind: "new-creature",
-                template: {
-                  ...stored.value,
-                  id: "",
-                  name: t("{name} (copy)", { name: stored.value.name }),
-                  playerVisible: false,
-                },
-              }),
-          ),
-          actionButton(document, t("Delete"), () => void this.#deleteCreature(stored), "danger"),
-        );
+      if (stored) actions.append(...this.#draftButtons({ kind: "creature", id: stored.value.id }));
       main.append(actions);
       form.addEventListener("submit", (event) => event.preventDefault());
       return form;
@@ -2104,22 +2154,7 @@ export function defineCatalogElement(generation?: string): string {
       save.type = "submit";
       actions.append(save);
       if (stored)
-        actions.append(
-          actionButton(
-            document,
-            t("Duplicate"),
-            () =>
-              void this.#select({
-                kind: "new-background",
-                template: {
-                  ...stored.value,
-                  id: "",
-                  name: t("{name} (copy)", { name: stored.value.name }),
-                },
-              }),
-          ),
-          actionButton(document, t("Delete"), () => void this.#deleteBackground(stored), "danger"),
-        );
+        actions.append(...this.#draftButtons({ kind: "background", id: stored.value.id }));
       main.append(actions);
       form.addEventListener("submit", (event) => event.preventDefault());
       return form;
@@ -2189,23 +2224,7 @@ export function defineCatalogElement(generation?: string): string {
       );
       save.type = "submit";
       actions.append(save);
-      if (stored)
-        actions.append(
-          actionButton(
-            document,
-            t("Duplicate"),
-            () =>
-              void this.#select({
-                kind: "new-species",
-                template: {
-                  ...stored.value,
-                  id: "",
-                  name: t("{name} (copy)", { name: stored.value.name }),
-                },
-              }),
-          ),
-          actionButton(document, t("Delete"), () => void this.#deleteSpecies(stored), "danger"),
-        );
+      if (stored) actions.append(...this.#draftButtons({ kind: "species", id: stored.value.id }));
       main.append(actions);
       form.addEventListener("submit", (event) => event.preventDefault());
       return form;

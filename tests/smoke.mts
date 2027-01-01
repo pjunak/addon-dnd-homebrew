@@ -71,6 +71,7 @@ void test("compiled entry binds both routes and the wiki provider and disposes i
       "ui.i18n",
       "ui.markdown",
       "ui.markdown-editor",
+      "ui.menu.v1",
     ]);
     assert.deepEqual(
       bindings.map(({ id, binding }) => [id, binding.kind]),

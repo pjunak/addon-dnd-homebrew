@@ -8,6 +8,7 @@ export type {
   DataMutation,
   DataSetRevision,
   Disposable,
+  Menu,
   ServiceHandle,
   ContributionElementContext as ContributionContext,
 } from "./codex/browser-sdk.js";

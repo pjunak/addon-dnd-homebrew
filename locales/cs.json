@@ -124,6 +124,7 @@
       "As published": "Po zveřejnění",
       "Deleting a published item withdraws it at the next publish; characters holding it then show a missing-source problem. Retire it instead to keep it usable. Delete {name}?": "Smazání zveřejněného předmětu ho při příštím zveřejnění stáhne; postavy, které ho mají, pak ukážou problém s chybějícím zdrojem. Chcete-li, aby zůstal použitelný, raději ho vyřaďte. Smazat {name}?",
       "Delete {name}?": "Smazat {name}?",
+      "Open": "Otevřít",
       "Duplicate": "Duplikovat",
       "{name} (copy)": "{name} (kopie)",
       "Save and add another": "Uložit a přidat další",

@@ -20,6 +20,7 @@ export async function activate(context: AddonContext): Promise<Disposable> {
   context.capabilities.require("ui.markdown-editor");
   context.capabilities.require("ui.controls.v1");
   context.capabilities.require("ui.i18n");
+  context.capabilities.require("ui.menu.v1");
   context.signal.throwIfAborted();
   const importer = await context.services.own("codex.import-adapter", { signal: context.signal });
   const repository = new HomebrewRepository(context);

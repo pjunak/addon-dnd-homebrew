@@ -114,6 +114,7 @@
       "As published": "As published",
       "Deleting a published item withdraws it at the next publish; characters holding it then show a missing-source problem. Retire it instead to keep it usable. Delete {name}?": "Deleting a published item withdraws it at the next publish; characters holding it then show a missing-source problem. Retire it instead to keep it usable. Delete {name}?",
       "Delete {name}?": "Delete {name}?",
+      "Open": "Open",
       "Duplicate": "Duplicate",
       "{name} (copy)": "{name} (copy)",
       "Save and add another": "Save and add another",
