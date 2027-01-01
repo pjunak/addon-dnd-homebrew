@@ -128,6 +128,9 @@ export const grantsSchema: SchemaNode = {
         "name": {
           "type": "string"
         },
+        "perWeapon": {
+          "type": "boolean"
+        },
         "resource": {
           "oneOf": [
             {
@@ -1099,6 +1102,19 @@ export const grantsSchema: SchemaNode = {
                           "abilityMod"
                         ],
                         "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "roll": {
+                            "pattern": "^[1-9]\\d?d(?:3|4|6|8|10|12|20)(?:\\+[1-9]\\d?)?$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "roll"
+                        ],
+                        "type": "object"
                       }
                     ]
                   },
@@ -1211,6 +1227,9 @@ export const grantsSchema: SchemaNode = {
         "atWill": {
           "type": "boolean"
         },
+        "castAtLevel": {
+          "type": "integer"
+        },
         "castAtLevelByLevel": {
           "items": {
             "$ref": "#/$defs/grants/$defs/CastAtLevelStep"
@@ -1285,6 +1304,9 @@ export const grantsSchema: SchemaNode = {
         "ritualOnly": {
           "type": "boolean"
         },
+        "saveDC": {
+          "type": "integer"
+        },
         "spellLevel": {
           "type": "integer"
         }
@@ -1327,6 +1349,19 @@ export const grantsSchema: SchemaNode = {
                         },
                         "required": [
                           "abilityMod"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "roll": {
+                            "pattern": "^[1-9]\\d?d(?:3|4|6|8|10|12|20)(?:\\+[1-9]\\d?)?$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "roll"
                         ],
                         "type": "object"
                       }

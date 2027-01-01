@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -203,10 +204,29 @@ func validResource(raw any) (string, int, error) {
 		return "", 0, errors.New("a use needs a one-line name of at most 120 characters")
 	case !isInteger:
 		return "", 0, errors.New("the count must be a whole number from 1 to 100")
-	case entry["recharge"] != "short" && entry["recharge"] != "long":
-		return "", 0, errors.New(`recharge must be "short" or "long"`)
+	case entry["recharge"] != "short" && entry["recharge"] != "long" && !dawnRecharge(entry["recharge"]):
+		return "", 0, errors.New(`recharge must be "short", "long" or [{"on": "dawn", "amount": "full", a number or {"roll": "1d6+1"}}]`)
 	}
 	return key, fixed, nil
+}
+
+var rechargeRoll = regexp.MustCompile(`^[1-9]\d?d(?:3|4|6|8|10|12|20)(?:\+[1-9]\d?)?$`)
+
+// dawnRecharge accepts the Engine's list form with its one step at dawn.
+func dawnRecharge(raw any) bool {
+	steps, ok := raw.([]any)
+	if !ok || len(steps) != 1 {
+		return false
+	}
+	step, err := fields(steps[0], []string{"on", "amount"}, []string{"on", "amount"})
+	if err != nil || step["on"] != "dawn" {
+		return false
+	}
+	if _, isInteger := integerIn(step["amount"], 1, 100); isInteger || step["amount"] == "full" {
+		return true
+	}
+	amount, err := fields(step["amount"], []string{"roll"}, []string{"roll"})
+	return err == nil && rechargeRoll.MatchString(stringOf(amount["roll"]))
 }
 
 func validAdvantage(entry map[string]any, modifier bool) error {
@@ -282,11 +302,21 @@ func validSpell(raw any, resources map[string]int) (string, error) {
 	}
 	id := ""
 	if _, named := entry["ids"]; named {
-		if _, err := fields(entry, []string{"ids", "resource", "atWill"}, []string{"ids"}); err != nil {
+		if _, err := fields(entry, []string{"ids", "resource", "atWill", "castAtLevel", "saveDC"}, []string{"ids"}); err != nil {
 			return "", err
 		}
 		if err := validSpellRefs(entry["ids"], 20); err != nil {
 			return "", fmt.Errorf("ids: %w", err)
+		}
+		if raw, exists := entry["castAtLevel"]; exists {
+			if _, isInteger := integerIn(raw, 1, 9); !isInteger {
+				return "", errors.New("castAtLevel must be a whole number from 1 to 9")
+			}
+		}
+		if raw, exists := entry["saveDC"]; exists {
+			if _, isInteger := integerIn(raw, 1, 30); !isInteger {
+				return "", errors.New("saveDC must be a whole number from 1 to 30")
+			}
 		}
 	} else {
 		if _, err := fields(entry, []string{"id", "choose", "spellLevel", "maxSpellLevel", "from", "resource", "atWill"}, []string{"id", "choose"}); err != nil {

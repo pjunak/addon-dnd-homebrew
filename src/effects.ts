@@ -38,6 +38,7 @@ const targetLabels: Readonly<Record<RowTarget, string>> = {
   speed: "Speed (ft)",
   maxHp: "Hit Point maximum",
   attunementLimit: "Attunement slots",
+  proficiencyBonus: "Proficiency Bonus",
   proficiency: "Proficiency",
   sense: "Sense range (ft)",
   resourceMax: "Resource uses",

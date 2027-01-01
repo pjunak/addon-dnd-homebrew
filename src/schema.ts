@@ -1,5 +1,5 @@
 // The JSON Schema keywords the Engine's grants vocabulary uses (type,
-// properties, required, additionalProperties, items, oneOf, const, $ref),
+// properties, required, additionalProperties, items, oneOf, const, pattern, $ref),
 // checked the way the host's validator does. The editor renders forms from
 // the same nodes, so a new grant in the vocabulary needs no editor change.
 import { grantsSchema } from "./grants-schema.js";
@@ -12,6 +12,7 @@ export interface SchemaNode {
   readonly items?: SchemaNode;
   readonly oneOf?: readonly SchemaNode[];
   readonly const?: unknown;
+  readonly pattern?: string;
   readonly $ref?: string;
   readonly $defs?: Readonly<Record<string, SchemaNode>>;
   readonly title?: string;
@@ -105,6 +106,12 @@ export function schemaProblem(
   const types = typesOf(schema);
   if (types.length > 0 && !types.some((type) => matchesType(type, value)))
     return { text: typeMessages[types[0]!] ?? "{path} has the wrong type.", params: { path } };
+  if (
+    schema.pattern !== undefined &&
+    typeof value === "string" &&
+    !new RegExp(schema.pattern, "u").test(value)
+  )
+    return { text: "{path} has the wrong form.", params: { path } };
   if (isObject(value) && (types.includes("object") || schema.properties)) {
     for (const field of schema.required ?? [])
       if (!(field in value)) return { text: "{path} needs {field}.", params: { path, field } };

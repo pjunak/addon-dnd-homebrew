@@ -51,7 +51,14 @@ export const bodyPlacements = [
 ] as const;
 export const modes = ["set", "add", "minimum", "maximum"] as const;
 export const abilityTargets = ["abilityScore", "abilityCap", "savingThrow"] as const;
-const plainTargets = ["armorClass", "initiative", "speed", "maxHp", "attunementLimit"] as const;
+const plainTargets = [
+  "armorClass",
+  "initiative",
+  "speed",
+  "maxHp",
+  "attunementLimit",
+  "proficiencyBonus",
+] as const;
 export const keyedTargets = ["sense", "resourceMax"] as const;
 /** Spellcasting targets: key is one class's id, or absent for every class. */
 export const classTargets = ["spellAttack", "spellSaveDC"] as const;
@@ -225,8 +232,11 @@ export interface GrantResource {
   readonly key: string;
   readonly name: string;
   readonly fixed: number;
-  readonly recharge: "short" | "long";
+  readonly recharge: "short" | "long" | DawnRecharge;
 }
+/** What dawn gives back: everything, a number, or a roll such as "1d6+1". */
+export type DawnAmount = "full" | number | { readonly roll: string };
+export type DawnRecharge = readonly [{ readonly on: "dawn"; readonly amount: DawnAmount }];
 type SpellResource = string | { readonly key: string; readonly cost?: number };
 export interface SpellFilter {
   readonly class?: readonly string[];
@@ -244,6 +254,9 @@ export interface SpellGrant {
   readonly from?: SpellFilter;
   readonly resource?: SpellResource;
   readonly atWill?: true;
+  /** With `ids`: the level the item casts it at and the save DC the item sets. */
+  readonly castAtLevel?: number;
+  readonly saveDC?: number;
 }
 export type Modifier =
   | ({ readonly target: "advantage" } & Advantage)
@@ -680,9 +693,31 @@ function resourceProblem(value: unknown): Problem | undefined {
     return problem("Give the use a one-line name of at most 120 characters.");
   if (!isInteger(entry["fixed"], 1, 100))
     return problem("The count is a whole number from 1 to 100.");
+  if (Array.isArray(entry["recharge"])) return dawnProblem(entry["recharge"]);
   if (entry["recharge"] !== "short" && entry["recharge"] !== "long")
-    return problem("Uses come back on a Short Rest or a Long Rest.");
+    return problem("Uses come back on a Short Rest, a Long Rest or at dawn.");
   return undefined;
+}
+
+/** The Engine's dice for returning uses, such as "1d6+1". */
+const rechargeRoll = /^[1-9]\d?d(?:3|4|6|8|10|12|20)(?:\+[1-9]\d?)?$/u;
+function dawnProblem(steps: readonly unknown[]): Problem | undefined {
+  const step = steps[0];
+  const shape = steps.length === 1 ? exactFields(step, ["on", "amount"]) : undefined;
+  if (shape) return shape;
+  if (steps.length !== 1 || (step as Json)["on"] !== "dawn")
+    return problem("Uses come back on a Short Rest, a Long Rest or at dawn.");
+  const amount = (step as Json)["amount"];
+  const valid =
+    amount === "full" ||
+    isInteger(amount, 1, 100) ||
+    (isRecord(amount) &&
+      !exactFields(amount, ["roll"]) &&
+      typeof amount["roll"] === "string" &&
+      rechargeRoll.test(amount["roll"]));
+  return valid
+    ? undefined
+    : problem("Dawn gives back a number or dice such as 1d6+1; leave it empty for all uses.");
 }
 
 function spellFilterProblem(value: unknown): Problem | undefined {
@@ -708,10 +743,14 @@ function itemSpellProblem(
 ): Problem | undefined {
   if (!isRecord(value)) return problem("The value must be an object.");
   if (value["ids"] !== undefined) {
-    const shape = exactFields(value, ["ids"], ["resource", "atWill"]);
+    const shape = exactFields(value, ["ids"], ["resource", "atWill", "castAtLevel", "saveDC"]);
     if (shape) return shape;
     if (!spellIds(value["ids"], 20))
       return problem("Enter spell ids such as bless, without repeats.");
+    if (value["castAtLevel"] !== undefined && !isInteger(value["castAtLevel"], 1, 9))
+      return problem("The casting level is a whole number from 1 to 9.");
+    if (value["saveDC"] !== undefined && !isInteger(value["saveDC"], 1, 30))
+      return problem("The save DC is a whole number from 1 to 30.");
   } else {
     const shape = exactFields(
       value,

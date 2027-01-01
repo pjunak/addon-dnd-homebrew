@@ -34,6 +34,7 @@ import {
   type CastingAbility,
   type ConditionId,
   type DamageType,
+  type DawnAmount,
   type GrantedCondition,
   type GrantResource,
   type Grants,
@@ -116,11 +117,24 @@ const modifierLabels: Readonly<Record<ModifierTarget, string>> = {
   climbSpeed: "Climb Speed",
   burrowSpeed: "Burrow Speed",
 };
-type Rest = GrantResource["recharge"];
-const rechargeLabels: Readonly<Record<Rest, string>> = {
+const recharges = ["short", "long", "dawn"] as const;
+type Returns = (typeof recharges)[number];
+const rechargeLabels: Readonly<Record<Returns, string>> = {
   short: "Short Rest",
   long: "Long Rest",
+  dawn: "Dawn",
 };
+/** What dawn gives back, as it is typed: nothing for all uses. */
+function dawnText(recharge: GrantResource["recharge"] | undefined): string {
+  if (recharge === undefined || typeof recharge === "string") return "";
+  const amount = recharge[0].amount;
+  return typeof amount === "object" ? amount.roll : amount === "full" ? "" : String(amount);
+}
+function dawnAmount(text: string): DawnAmount {
+  const amount = text.replace(/\s+/gu, "").toLowerCase();
+  if (amount === "") return "full";
+  return /^\d+$/u.test(amount) ? Number(amount) : { roll: amount };
+}
 /** The default player's choice of spellcasting ability, as the owner decided. */
 const mentalAbilities = ["INT", "WIS", "CHA"] as const;
 
@@ -167,6 +181,14 @@ function describeAdvantage(entry: Advantage, t: Translator): string {
   return entry.when ? t("{text} ({when})", { text, when: entry.when }) : text;
 }
 function describeUse(resource: GrantResource, t: Translator): string {
+  if (typeof resource.recharge !== "string") {
+    const amount = dawnText(resource.recharge),
+      { name, fixed: count } = resource;
+    if (amount) return t("{name}: {count} uses, {amount} back at dawn", { name, count, amount });
+    return count === 1
+      ? t("{name}: 1 use, back at dawn", { name })
+      : t("{name}: {count} uses, all back at dawn", { name, count });
+  }
   const rest = t(rechargeLabels[resource.recharge]);
   return resource.fixed === 1
     ? t("{name}: 1 use per {rest}", { name: resource.name, rest })
@@ -183,7 +205,13 @@ function castText(spell: SpellGrant, uses: readonly GrantResource[], t: Translat
     : t("with {cost} uses of {use}", { cost, use });
 }
 function describeSpell(spell: SpellGrant, uses: readonly GrantResource[], t: Translator): string {
-  const cast = castText(spell, uses, t);
+  const cast = [
+    castText(spell, uses, t),
+    spell.castAtLevel === undefined ? "" : t("at level {level}", { level: spell.castAtLevel }),
+    spell.saveDC === undefined ? "" : t("(save DC {dc})", { dc: spell.saveDC }),
+  ]
+    .filter(Boolean)
+    .join(" ");
   if (spell.ids) {
     const spells = list(spell.ids.map(spellWords));
     return cast ? `${t("Cast {spells}", { spells })} ${cast}` : t("Learn {spells}", { spells });
@@ -656,27 +684,54 @@ export function grantsEditor(
     source.resources ?? [],
     (node, entry) => {
       const key = entry?.key ?? freeId("uses", new Set(usesKeys()));
+      const returns: Returns =
+        entry === undefined ? "long" : typeof entry.recharge === "string" ? entry.recharge : "dawn";
+      const regained = textField(
+        document,
+        t("Regained at dawn"),
+        "use-regained",
+        dawnText(entry?.recharge),
+        {
+          maxLength: 10,
+          placeholder: t("All"),
+          hint: t("A number or dice such as 1d6+1; empty for all."),
+        },
+      );
+      const rechargeField = selectField(
+        document,
+        t("Comes back after"),
+        "use-recharge",
+        returns,
+        recharges.map((time) => [time, t(rechargeLabels[time])] as const),
+      );
+      const select = rechargeField.querySelector("select")!;
+      // Only dawn can give back less than everything.
+      const showRegained = (): void => {
+        if (select.value === "dawn") rechargeField.after(regained);
+        else regained.remove();
+      };
+      select.addEventListener("change", showRegained);
       node.append(
         textField(document, t("Name"), "use-name", entry?.name ?? useName(), {
           maxLength: 120,
           placeholder: t("The item's name"),
         }),
         numberField(document, t("Uses"), "use-count", entry?.fixed ?? 1, { min: 1, max: 100 }),
-        selectField(
-          document,
-          t("Comes back after"),
-          "use-recharge",
-          entry?.recharge ?? "long",
-          (["short", "long"] as const).map((rest) => [rest, t(rechargeLabels[rest])] as const),
-        ),
+        rechargeField,
       );
+      showRegained();
       node.querySelector('[name="use-name"]')!.addEventListener("input", refreshUses);
       // A use without its own name takes the item's.
       return () => ({
         key,
         name: value(node, "use-name") || useName(),
         fixed: count(node, "use-count"),
-        recharge: value(node, "use-recharge") === "short" ? "short" : "long",
+        recharge:
+          select.value === "dawn"
+            ? [{ on: "dawn", amount: dawnAmount(value(node, "use-regained")) }]
+            : select.value === "short"
+              ? "short"
+              : "long",
       });
     },
     refreshUses,
@@ -824,6 +879,19 @@ export function grantsEditor(
             numberField(document, t("Uses per cast"), "spell-cost", cost, { min: 1, max: 100 }),
           );
         }
+        if (named)
+          fields.push(
+            numberField(document, t("Cast at level"), "spell-cast-level", current.castAtLevel, {
+              min: 1,
+              max: 9,
+              placeholder: t("The spell's own"),
+            }),
+            numberField(document, t("Save DC"), "spell-dc", current.saveDC, {
+              min: 1,
+              max: 30,
+              placeholder: t("The character's"),
+            }),
+          );
         rerender(node, fields);
         read = (): SpellGrant => {
           const how = value(node, "spell-cast") as SpellCast,
@@ -834,7 +902,16 @@ export function grantsEditor(
               : how === "use"
                 ? { resource: cost > 1 ? { key: resource, cost } : resource }
                 : {};
-          if (named) return { ids: fieldIds(node, "spell-ids"), ...castPart };
+          if (named) {
+            const castLevel = value(node, "spell-cast-level"),
+              dc = value(node, "spell-dc");
+            return {
+              ids: fieldIds(node, "spell-ids"),
+              ...castPart,
+              ...(castLevel ? { castAtLevel: Number(castLevel) } : {}),
+              ...(dc ? { saveDC: Number(dc) } : {}),
+            };
+          }
           const level = count(node, "spell-level"),
             classes = fieldIds(node, "spell-classes"),
             schools = selected(node, "spell-schools") as SpellSchool[],

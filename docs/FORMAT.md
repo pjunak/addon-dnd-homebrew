@@ -147,7 +147,7 @@ Each effect is `{ "target", "key"?, "mode", "value" }`, with `mode` one of
 | Target | Key |
 | --- | --- |
 | `abilityScore`, `abilityCap`, `savingThrow` | `STR`, `DEX`, `CON`, `INT`, `WIS` or `CHA` |
-| `armorClass`, `initiative`, `speed`, `maxHp`, `attunementLimit` | none |
+| `armorClass`, `initiative`, `speed`, `maxHp`, `attunementLimit`, `proficiencyBonus` (Engine 6.12.0) | none |
 | `proficiency` | a skill (`insight`, `stealth`, `sleightOfHand`, …) or an ability for its saving throw; always `"mode": "set", "value": 1` |
 | `sense`, `resourceMax` | a name such as `darkvision` |
 | `spellAttack`, `spellSaveDC` | a class id (`warlock`) for that class's spells only, or none for every class; needs D&D Engine 6.2.0 |
@@ -185,8 +185,8 @@ not be empty: leave it out instead. Any other field or value is refused.
 | Field | Entries | Rules |
 | --- | --- | --- |
 | `advantages` | 1–20 | `on`: `save`, `check`, `attack`, `initiative`, `concentration` or `deathSave`. Optional `mode` (`"disadvantage"`; Advantage by default), `abilities` (saves and checks only), `skills` (checks only) and `when`, one line of at most 200 characters. An entry with `when` is listed on the sheet without marking the rolls. |
-| `resources` | 1–10 | Limited uses: `key` (lowercase words joined by hyphens, distinct), `name`, `fixed` (1–100) and `recharge` (`"short"` or `"long"`), all required. The sheet tracks them for the item, even while it is unequipped. |
-| `spells` | 1–20 | Named spells `{ "ids": [...] }` (rules-data ids, or this campaign's own as `hb.<id>`), or the player's pick `{ "id", "choose": 1–10, "spellLevel" or "maxSpellLevel": 0–9, "from"? }`. `from` narrows a pick by `class`, `school` (lowercase), `ids` or `"ritual": true`. A spell is cast with one of the item's uses (`"resource": "<key>"`, or `{ "key", "cost" }`), `"atWill": true`, or neither for a cantrip. Item spells never use spell slots. |
+| `resources` | 1–10 | Limited uses: `key` (lowercase words joined by hyphens, distinct), `name`, `fixed` (1–100) and `recharge`, all required: `"short"`, `"long"`, or for uses that return at dawn `[{ "on": "dawn", "amount": … }]` with `"full"`, a number or `{ "roll": "1d6+1" }` (Engine 6.12.0). The sheet tracks them for the item, even while it is unequipped. |
+| `spells` | 1–20 | Named spells `{ "ids": [...] }` (rules-data ids, or this campaign's own as `hb.<id>`), or the player's pick `{ "id", "choose": 1–10, "spellLevel" or "maxSpellLevel": 0–9, "from"? }`. `from` narrows a pick by `class`, `school` (lowercase), `ids` or `"ritual": true`. A spell is cast with one of the item's uses (`"resource": "<key>"`, or `{ "key", "cost" }`), `"atWill": true`, or neither for a cantrip. Named spells may state the level the item casts them at (`castAtLevel`, 1–9) and the item's own save DC (`saveDC`, 1–30); list a spell once per level (Engine 6.12.0). Item spells never use spell slots. |
 | `castingAbility` | — | `{ "fixed": "WIS" }`, or `{ "id": "casting", "choose": ["INT", "WIS", "CHA"] }` for the player to pick once per item. Allowed only with `spells`. |
 | `activations` | 1–10 | Toggles the player switches on the sheet: `id` (distinct), `name`, optional `condition` (one line, when it applies) and 1–20 `modifiers`. |
 | `resistances`, `damageImmunities` | — | Damage types: `acid`, `bludgeoning`, `cold`, `fire`, `force`, `lightning`, `necrotic`, `piercing`, `poison`, `psychic`, `radiant`, `slashing`, `thunder`. |

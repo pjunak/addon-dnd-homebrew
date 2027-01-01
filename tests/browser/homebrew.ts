@@ -2,6 +2,7 @@ import { backgroundEditor } from "#web/background-editor";
 import { creatureEditor } from "#web/creature-editor";
 import { defineCatalogElement } from "#web/catalog-element";
 import { defineGalleryElement } from "#web/gallery-element";
+import { grantsEditor } from "#web/grants";
 import { grantsSchema } from "#web/grants-schema";
 import {
   canonical,
@@ -14,6 +15,7 @@ import {
   type Background,
   type Creature,
   type Feat,
+  type Grants,
   type Species,
   type Spell,
   type Subclass,
@@ -431,7 +433,8 @@ function sample(node: SchemaNode, depth: number, index = 0): unknown {
     case "number":
       return 1.5;
     default:
-      return `s${index}`;
+      // The vocabulary's one pattern is a roll.
+      return schema.pattern === undefined ? `s${index}` : "1d6+1";
   }
 }
 const formContext: FormContext = {
@@ -470,6 +473,34 @@ const mechanics = subclasses.map((subclass) =>
   ),
 );
 sandbox.append(everythingEditor.root, emptyEditor.root, ...mechanics.map((editor) => editor.root));
+// A wand's charges return at dawn, all or some, and it casts at its own level and save DC.
+const wand: Grants = {
+  castingAbility: { id: "casting", choose: ["INT", "WIS", "CHA"] },
+  resources: [
+    {
+      key: "charges",
+      name: "Charges",
+      fixed: 7,
+      recharge: [{ on: "dawn", amount: { roll: "1d6+1" } }],
+    },
+    { key: "gust", name: "Gust", fixed: 1, recharge: [{ on: "dawn", amount: "full" }] },
+    { key: "motes", name: "Motes", fixed: 3, recharge: [{ on: "dawn", amount: 1 }] },
+    { key: "glow", name: "Glow", fixed: 1, recharge: "long" },
+  ],
+  spells: [
+    { ids: ["fireball"], resource: "charges", saveDC: 15 },
+    { ids: ["fireball"], resource: { key: "charges", cost: 2 }, castAtLevel: 4, saveDC: 15 },
+  ],
+};
+const wandEditor = grantsEditor(
+  document,
+  wand,
+  (english) => english,
+  () => {},
+  () => {},
+  () => "Wand",
+);
+sandbox.append(wandEditor.root);
 // Each fixture spell in its own form, read back as the editor would save it.
 const spellsBack = spells.map((spell) => {
   const form = document.createElement("form"),
@@ -958,6 +989,21 @@ globalThis.runRenderingContract = () => {
     roundTrip ? "unchanged" : everythingEditor.read(),
     everything,
   );
+  check(
+    "an item's charges and spells read back unchanged",
+    canonical(wandEditor.read()) === canonical(wand),
+    wandEditor.read(),
+    wand,
+  );
+  const glow = [...wandEditor.root.querySelectorAll<HTMLSelectElement>('[name="use-recharge"]')].at(
+    -1,
+  )!;
+  const regained = (): number =>
+    wandEditor.root.querySelectorAll('input[name="use-regained"]').length;
+  const before = regained();
+  glow.value = "dawn";
+  glow.dispatchEvent(new Event("change"));
+  check("only dawn asks how much comes back", before === 3 && regained() === 4, before, 3);
   const offered = emptyEditor.root.querySelectorAll(
     'select[name="empty#add"] option[value]:not([value=""])',
   ).length;

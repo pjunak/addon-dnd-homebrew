@@ -440,7 +440,7 @@ func ValidateEffect(effect Effect) error {
 		if !slices.Contains(Abilities, effect.Key) {
 			return fmt.Errorf("%s needs an ability key (STR, DEX, CON, INT, WIS or CHA)", effect.Target)
 		}
-	case "armorClass", "initiative", "speed", "maxHp", "attunementLimit":
+	case "armorClass", "initiative", "speed", "maxHp", "attunementLimit", "proficiencyBonus":
 		if effect.Key != "" {
 			return fmt.Errorf("%s takes no key", effect.Target)
 		}

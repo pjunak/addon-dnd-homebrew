@@ -163,6 +163,7 @@ const labels: Readonly<Record<string, string>> = {
   optionKind: "Option kind",
   options: "Options",
   perLevel: "Per level",
+  perWeapon: "For one weapon",
   proficiencyBonus: "Add the Proficiency Bonus",
   proficient: "Proficient",
   progression: "By level",
@@ -179,7 +180,9 @@ const labels: Readonly<Record<string, string>> = {
   restrictions: "Armor requirement",
   ritual: "Rituals only",
   ritualOnly: "Only as a ritual",
+  roll: "Dice",
   round: "Rounding",
+  saveDC: "Save DC",
   school: "Schools",
   source: "Source",
   spellLevel: "Spell level",
@@ -292,6 +295,7 @@ const hints: Readonly<Record<string, string>> = {
     "Toggle ids: these changes apply while one of them is on, without a toggle of their own.",
   "ActivationGrant.id": "Lowercase words joined by hyphens; other toggles refer to it.",
   "ActivationGrant.minLevel": "The class level the toggle starts at.",
+  "ActivationGrant.perWeapon": "The player picks the weapon when switching it on.",
   "ActivationGrant.resource": "A use spent when the toggle is switched on.",
   "ActivationGrant.while": "Toggle ids: an option chosen each time one of them is switched on.",
   "ActivationModifier.target": "What the change affects; it decides which fields apply.",
@@ -331,6 +335,7 @@ const hints: Readonly<Record<string, string>> = {
   "SpellGrantDecl.levelReplacements":
     "1 lets the player replace the spell at each later class level.",
   "SpellGrantDecl.resource": "A use spent to cast it without a slot.",
+  "SpellGrantDecl.saveDC": "Only for magic items that set their own save DC.",
   "SpellbookStep.count": "Spellbook spells in total from this class level.",
   damageBonusColumn: "A table column of this subclass, read at the class level.",
   damageDieColumn: "A table column of this subclass, read at the class level.",
@@ -485,7 +490,7 @@ const branchLabels: Readonly<Record<string, readonly string[]>> = {
   resource: ["One use", "Several uses"],
   maxSpellLevel: ["A spell level", "What the class can cast"],
   recharge: ["On a rest", "Per rest"],
-  amount: ["All or half", "Number of uses", "Ability modifier"],
+  amount: ["All or half", "Number of uses", "Ability modifier", "Dice roll"],
   speeds: ["Feet", "Equal to walking speed"],
 };
 
@@ -641,6 +646,7 @@ const restLabels: Readonly<Record<string, string>> = {
   short: "Short Rest",
   long: "Long Rest",
   shortOrLong: "Short or Long Rest",
+  dawn: "Dawn",
 };
 const amountLabels: Readonly<Record<string, string>> = {
   full: "All uses",

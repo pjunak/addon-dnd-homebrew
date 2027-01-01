@@ -135,7 +135,7 @@
         },
         {
           "type": "object", "additionalProperties": false, "required": ["target", "mode", "value"],
-          "properties": { "target": { "enum": ["armorClass", "initiative", "speed", "maxHp", "attunementLimit"] }, "mode": { "$ref": "#/$defs/mode" }, "value": { "$ref": "#/$defs/value" } }
+          "properties": { "target": { "enum": ["armorClass", "initiative", "speed", "maxHp", "attunementLimit", "proficiencyBonus"] }, "mode": { "$ref": "#/$defs/mode" }, "value": { "$ref": "#/$defs/value" } }
         },
         {
           "type": "object", "additionalProperties": false, "required": ["target", "key", "mode", "value"],
@@ -181,7 +181,28 @@
     },
     "resource": {
       "type": "object", "additionalProperties": false, "required": ["key", "name", "fixed", "recharge"],
-      "properties": { "key": { "$ref": "#/$defs/id" }, "name": { "$ref": "#/$defs/name" }, "fixed": { "type": "integer", "minimum": 1, "maximum": 100 }, "recharge": { "enum": ["short", "long"] } }
+      "properties": { "key": { "$ref": "#/$defs/id" }, "name": { "$ref": "#/$defs/name" }, "fixed": { "type": "integer", "minimum": 1, "maximum": 100 }, "recharge": { "$ref": "#/$defs/recharge" } }
+    },
+    "recharge": {
+      "oneOf": [
+        { "enum": ["short", "long"] },
+        {
+          "type": "array", "minItems": 1, "maxItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["on", "amount"],
+            "properties": {
+              "on": { "const": "dawn" },
+              "amount": {
+                "oneOf": [
+                  { "const": "full" },
+                  { "type": "integer", "minimum": 1, "maximum": 100 },
+                  { "type": "object", "additionalProperties": false, "required": ["roll"], "properties": { "roll": { "type": "string", "pattern": "^[1-9]\\d?d(?:3|4|6|8|10|12|20)(?:\\+[1-9]\\d?)?$" } } }
+                ]
+              }
+            }
+          }
+        }
+      ]
     },
     "spellLevel": { "type": "integer", "minimum": 0, "maximum": 9 },
     "spellResource": {
@@ -194,7 +215,7 @@
       "oneOf": [
         {
           "type": "object", "additionalProperties": false, "required": ["ids"],
-          "properties": { "ids": { "$ref": "#/$defs/spellRefList" }, "resource": { "$ref": "#/$defs/spellResource" }, "atWill": { "const": true } },
+          "properties": { "ids": { "$ref": "#/$defs/spellRefList" }, "castAtLevel": { "type": "integer", "minimum": 1, "maximum": 9 }, "saveDC": { "type": "integer", "minimum": 1, "maximum": 30 }, "resource": { "$ref": "#/$defs/spellResource" }, "atWill": { "const": true } },
           "not": { "required": ["resource", "atWill"] }
         },
         {

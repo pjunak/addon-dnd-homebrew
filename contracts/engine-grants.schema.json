@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The Engine's grants vocabulary, copied from github.com/pjunak/addon-dnd-engine@v0.0.0-20261228220003-fb6a42435837 contracts/grants.schema.json by tools/engine-grants.mts; do not edit.",
+  "$comment": "The Engine's grants vocabulary, copied from github.com/pjunak/addon-dnd-engine@v0.0.0-20270101022144-85b5b87c956f contracts/grants.schema.json by tools/engine-grants.mts; do not edit.",
   "$defs": {
     "grants": {
       "$defs": {
@@ -126,6 +126,9 @@
             },
             "name": {
               "type": "string"
+            },
+            "perWeapon": {
+              "type": "boolean"
             },
             "resource": {
               "oneOf": [
@@ -1098,6 +1101,19 @@
                               "abilityMod"
                             ],
                             "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "roll": {
+                                "pattern": "^[1-9]\\d?d(?:3|4|6|8|10|12|20)(?:\\+[1-9]\\d?)?$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "roll"
+                            ],
+                            "type": "object"
                           }
                         ]
                       },
@@ -1210,6 +1226,9 @@
             "atWill": {
               "type": "boolean"
             },
+            "castAtLevel": {
+              "type": "integer"
+            },
             "castAtLevelByLevel": {
               "items": {
                 "$ref": "#/$defs/grants/$defs/CastAtLevelStep"
@@ -1284,6 +1303,9 @@
             "ritualOnly": {
               "type": "boolean"
             },
+            "saveDC": {
+              "type": "integer"
+            },
             "spellLevel": {
               "type": "integer"
             }
@@ -1326,6 +1348,19 @@
                             },
                             "required": [
                               "abilityMod"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "roll": {
+                                "pattern": "^[1-9]\\d?d(?:3|4|6|8|10|12|20)(?:\\+[1-9]\\d?)?$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "roll"
                             ],
                             "type": "object"
                           }
