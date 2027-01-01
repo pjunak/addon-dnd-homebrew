@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/pjunak/addon-dnd-homebrew/internal/homebrew"
-	"github.com/pjunak/addon-dnd-homebrew/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 	"github.com/pjunak/ttrpg-codex/sdk/go/workerrpc"
 )
 

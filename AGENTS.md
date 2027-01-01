@@ -88,8 +88,7 @@ Tasks for all repositories live in the host's `docs/BACKLOG.md`.
 ```text
 npm run check:fast
 npm run check
-go run ./cmd/build-package
-go tool -modfile=go.tools.mod codex-addon-inspect dist/dnd-homebrew-<version>.zip
+npm run package    # dist/dnd-homebrew-<version>.zip, inspected as the host would
 ```
 
 `npm run sync:codex-sdk` refreshes `src/codex/` (browser types) and

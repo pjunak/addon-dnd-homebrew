@@ -13,7 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/pjunak/addon-dnd-homebrew/internal/jsonexact"
+	"github.com/pjunak/ttrpg-codex/sdk/go/jsonexact"
 )
 
 const (

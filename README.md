@@ -339,11 +339,10 @@ npm ci
 npx playwright install chromium
 npm run check:fast        # source guard, types, Oxlint, Prettier, fast Go checks
 npm run check             # build, unit and Chromium rendering tests, Go tests
-go run ./cmd/build-package
-go tool -modfile=go.tools.mod codex-addon-inspect dist/dnd-homebrew-1.13.0.zip
+npm run package           # dist/dnd-homebrew-<version>.zip, inspected as the host would
 ```
 
-Use Node from `.nvmrc` and Go from `go.mod`. `web/`, `worker/` and `dist/` are
+Use Node from `.nvmrc` and Go from `go.mod`. `web/` and `dist/` are
 build output.
 
 The host's installed add-on suite (`installed-homebrew.browser.mts` in

@@ -34,6 +34,8 @@ github.com/pjunak/ttrpg-codex v0.0.0-20261202234919-04e3bb69cc17 h1:YGY8MvSzxnup
 github.com/pjunak/ttrpg-codex v0.0.0-20261202234919-04e3bb69cc17/go.mod h1:OllyiJ6I7kfDYC7WNv6t3xR2pfpw+fvcGVB4/jR4HFA=
 github.com/pjunak/ttrpg-codex v0.0.0-20261203163706-925570531780 h1:9ysPF7/QNNqqMKMR/tNwgw/950IkVuonhD0MF8YYfNc=
 github.com/pjunak/ttrpg-codex v0.0.0-20261203163706-925570531780/go.mod h1:OllyiJ6I7kfDYC7WNv6t3xR2pfpw+fvcGVB4/jR4HFA=
+github.com/pjunak/ttrpg-codex v0.0.0-20270101013710-525e0d4fdbe1 h1:Uc+28hm8PVwHdCnYcvsxVelVRTlZlMg7hCUg0xYqtPw=
+github.com/pjunak/ttrpg-codex v0.0.0-20270101013710-525e0d4fdbe1/go.mod h1:fkTT69KjMCPkB1481YcAoOtVHVMMo3XspJxzgTpiHqo=
 github.com/rhysd/actionlint v1.7.12 h1:vQ4GeJN86C0QH+gTUQcs8McmK62OLT3kmakPMtEWYnY=
 github.com/rhysd/actionlint v1.7.12/go.mod h1:krOUhujIsJusovkaYzQ/VNH8PFexjNKqU0q5XI/4w+g=
 github.com/robfig/cron/v3 v3.0.1 h1:WdRxkvbJztn8LMz/QEvLN5sBU+xKpSqwwUO1Pjr4qDs=

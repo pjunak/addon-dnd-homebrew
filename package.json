@@ -11,6 +11,7 @@
   },
   "scripts": {
     "build": "node tools/clean-web.ts && tsc -p tsconfig.json && node tools/copy-style.ts",
+    "package": "npm run build && go tool -modfile=go.tools.mod codex-addon-pack contracts LICENSE locales README.md web",
     "test": "node --test tests/*.mts",
     "test:rendering": "node tools/browser-rendering-check.mts --root . --fixture tests/browser/homebrew.html",
     "typecheck:source": "tsc -p tsconfig.json --noEmit",
