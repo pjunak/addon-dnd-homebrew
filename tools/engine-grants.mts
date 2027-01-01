@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const engine = "github.com/pjunak/addon-dnd-engine";
-const version = "v0.0.0-20270101022144-85b5b87c956f";
+const version = "v0.0.0-20270101030542-21076408ddd8";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const target = resolve(root, "contracts/engine-grants.schema.json");
 const mode = process.argv[2];
