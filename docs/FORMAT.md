@@ -128,7 +128,7 @@ the document has no use for the bundle's `{"$ref": ...}`.
 | `text` | `""` | Markdown; the effect as the player reads it |
 | `characterEffects` | `[]` | See [Effects](#effects) |
 | `grants` | none | See [Grants](#grants) |
-| `characterMechanics` | from effects, grants, bonus and focus | `"complete"` with effects, grants, a weapon or armor bonus or a spellcasting focus, `"narrative"` with none of them |
+| `characterMechanics` | from effects, grants, bonus and focus | `"complete"` with effects, grants, a weapon or armor bonus, a weapon's changes or extra damage, or a spellcasting focus, `"narrative"` with none of them |
 | `overrides` | `{}` | Any of `itemType`, `rarity`, `attunement`, `bodyPlacements`, `weightLb`, replacing the set value |
 | `attunementPrerequisites` | none | Who may attune; see [Attunement requirement](#attunement-requirement) |
 | `container` | none | What the item holds: `{ "capacityLb": 30 }` (more than 0, at most 100000), `{ "weightless": true }` for contents that do not count toward the carrier's load, or both |
@@ -191,6 +191,7 @@ not be empty: leave it out instead. Any other field or value is refused.
 | `activations` | 1–10 | Toggles the player switches on the sheet: `id` (distinct), `name`, optional `condition` (one line, when it applies) and 1–20 `modifiers`. |
 | `resistances`, `damageImmunities` | — | Damage types: `acid`, `bludgeoning`, `cold`, `fire`, `force`, `lightning`, `necrotic`, `piercing`, `poison`, `psychic`, `radiant`, `slashing`, `thunder`. |
 | `conditionImmunities` | — | `blinded`, `charmed`, `deafened`, `exhaustion`, `frightened`, `grappled`, `incapacitated`, `invisible`, `paralyzed`, `petrified`, `poisoned`, `prone`, `restrained`, `stunned`, `unconscious`. |
+| `speeds` | — | `fly`, `swim`, `climb` and `burrow`, each a number of feet from 1 to 1000 or `"speed"` for the walking speed. Needs D&D Engine 6.11.0. |
 
 A toggle modifier is one of:
 
@@ -201,6 +202,7 @@ A toggle modifier is one of:
 | `senseBonus` | `key`, `add` 1–1000 | The sense reaches this much farther, or this far when the character lacks it |
 | `resistance`, `damageImmunity` | `value`, a damage type | |
 | `conditionImmunity` | `value`, a condition | |
+| `flySpeed`, `swimSpeed`, `climbSpeed`, `burrowSpeed` | `value`, as in `speeds` | The character has this speed; needs D&D Engine 6.11.0 |
 
 Not allowed on items: free casts, always-prepared or class spells, spell
 choices at the class's level, level replacements, toggles that extend or
@@ -265,14 +267,27 @@ Class (armor or a shield).
 | `armorTypes` | Instead of `ids`, for armor: any armor of these types (`light`, `medium`, `heavy`, `shield`) |
 | `except` | With filters, ids left out, such as `hide-armor` |
 | `bonus` | A whole number from 1 to 5, or a list such as `[1, 2, 3]` |
+| `changes` | For a weapon, what it has instead of its base: `damageType`, `addProperties` (such as `["finesse"]`) and `thrownRange` `{ "normal", "long" }` in feet |
+| `extraDamage` | For a weapon, 1 to 10 entries its hits add: `damage` (dice such as `1d6`, or a whole number up to 99), optional `damageType` (the weapon's when left out) and `when`, one line saying on which hits |
+
+```json
+"baseItem": {
+  "kind": "weapon", "ids": ["longsword"], "bonus": 1,
+  "changes": { "damageType": "radiant" },
+  "extraDamage": [{ "damage": "1d6", "damageType": "fire", "when": "against Undead" }]
+}
+```
+
+`changes` and `extraDamage` need D&D Engine 6.11.0 and Character Sheets 7.2.0;
+an older Engine does not count such an item as a weapon.
 
 With no `ids` and no filters, any weapon or any armor will do. When several
 records match, or `bonus` is a list, the player picks one on the sheet;
 "Weapon (Any Simple or Martial), +1, +2 or +3" is
 `{ "kind": "weapon", "categories": ["simple", "martial"], "bonus": [1, 2, 3] }`.
-A bonus makes the item automated and applies only while the item is equipped,
-and attuned when it requires attunement. A text-only item may name its base
-without a bonus. In an import, `"baseItem": {}` removes it. Use the
+A bonus, changes or extra damage make the item automated and apply only while
+the item is equipped, and attuned when it requires attunement. A text-only item
+may name its base without them. In an import, `"baseItem": {}` removes it. Use the
 Compendium's ids for the base; without the Compendium installed, the sheet
 cannot find the base and shows a warning instead.
 
@@ -315,7 +330,7 @@ Publishing combines a set and an item into one Engine `magic-item` record:
 | `attunementPrerequisites`, `container`, `baseItem`, `spellcastingFocus` | the item |
 | `characterEffects` | the item |
 | `grants` | the item's grants, plus the set condition as `conditions: [{ id, name, summary }]`; absent when neither exists |
-| `characterMechanics` | `complete` when the record has effects, grants, a bonus or a focus, else `narrative`. A text-only item in a set with a condition is `complete` and carries only the condition. |
+| `characterMechanics` | `complete` when the record has effects, grants, a bonus, a weapon's changes or extra damage, or a focus, else `narrative`. A text-only item in a set with a condition is `complete` and carries only the condition. |
 | `edition`, `book` | `2024`, `homebrew` |
 
 An item is in the gallery and the Compendium's list when the item and its set are

@@ -641,12 +641,14 @@ func normalize(raw, existing json.RawMessage, exists bool, kind draftKind, now i
 		mechanics := `"narrative"`
 		var effects []json.RawMessage
 		var base struct {
-			Bonus json.RawMessage `json:"bonus"`
+			Bonus       json.RawMessage `json:"bonus"`
+			Changes     json.RawMessage `json:"changes"`
+			ExtraDamage json.RawMessage `json:"extraDamage"`
 		}
 		_, hasGrants := fields["grants"]
 		_, hasFocus := fields["spellcastingFocus"]
-		hasBonus := json.Unmarshal(fields["baseItem"], &base) == nil && base.Bonus != nil
-		if json.Unmarshal(fields["characterEffects"], &effects) == nil && len(effects) > 0 || hasGrants || hasBonus || hasFocus {
+		hasGear := json.Unmarshal(fields["baseItem"], &base) == nil && (base.Bonus != nil || base.Changes != nil || base.ExtraDamage != nil)
+		if json.Unmarshal(fields["characterEffects"], &effects) == nil && len(effects) > 0 || hasGrants || hasGear || hasFocus {
 			mechanics = `"complete"`
 		}
 		fields["characterMechanics"] = json.RawMessage(mechanics)

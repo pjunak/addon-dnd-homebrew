@@ -327,7 +327,7 @@ export function itemEditor(
   );
   const passive = element(document, "div", "hb-passive");
   passive.append(
-    element(document, "h4", "hb-grants-heading", t("Resistances and immunities")),
+    element(document, "h4", "hb-grants-heading", t("Resistances, immunities and speeds")),
     grants.passive,
   );
 
@@ -403,7 +403,11 @@ export function itemEditor(
       document,
       t("What it does"),
       doesNote,
-      gearFields(document, t, initial, references),
+      gearFields(
+        { document, t, changed: changedRows, restructured: () => context.restructured() },
+        initial,
+        references,
+      ),
       focus.root,
       effectGroup,
       grants.root,

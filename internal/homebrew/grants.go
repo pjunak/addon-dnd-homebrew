@@ -20,8 +20,10 @@ var (
 	DamageTypes     = []string{"acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic", "piercing", "poison", "psychic", "radiant", "slashing", "thunder"}
 	ConditionIDs    = []string{"blinded", "charmed", "deafened", "exhaustion", "frightened", "grappled", "incapacitated", "invisible", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"}
 	SpellSchools    = []string{"abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"}
-	ModifierTargets = []string{"advantage", "sense", "senseBonus", "resistance", "conditionImmunity", "damageImmunity"}
-	grantFields     = []string{"advantages", "castingAbility", "resources", "spells", "activations", "resistances", "damageImmunities", "conditionImmunities", "conditions"}
+	ModifierTargets = []string{"advantage", "sense", "senseBonus", "resistance", "conditionImmunity", "damageImmunity", "flySpeed", "swimSpeed", "climbSpeed", "burrowSpeed"}
+	grantFields     = []string{"advantages", "castingAbility", "resources", "spells", "activations", "resistances", "damageImmunities", "conditionImmunities", "speeds", "conditions"}
+	// Speeds are the movement an item may give besides walking.
+	Speeds = []string{"fly", "swim", "climb", "burrow"}
 )
 
 const MaxConditionSummary = 2000
@@ -130,6 +132,20 @@ func ValidateGrants(grants map[string]any) error {
 	if raw, exists := grants["conditionImmunities"]; exists {
 		if err := validChoices(raw, ConditionIDs); err != nil {
 			return fmt.Errorf("conditionImmunities: %w", err)
+		}
+	}
+	if raw, exists := grants["speeds"]; exists {
+		speeds, _ := raw.(map[string]any)
+		if len(speeds) == 0 {
+			return errors.New("speeds must name a fly, swim, climb or burrow speed")
+		}
+		for _, mode := range sortedKeys(speeds) {
+			if !slices.Contains(Speeds, mode) {
+				return fmt.Errorf("speeds.%s is not supported", mode)
+			}
+			if err := validSpeed(speeds[mode]); err != nil {
+				return fmt.Errorf("speeds.%s: %w", mode, err)
+			}
 		}
 	}
 	if raw, exists := grants["conditions"]; exists {
@@ -440,8 +456,21 @@ func validModifier(raw any) error {
 		if !slices.Contains(vocabulary, stringOf(entry["value"])) {
 			return fmt.Errorf("%s value %v is not supported", target, entry["value"])
 		}
+	case "flySpeed", "swimSpeed", "climbSpeed", "burrowSpeed":
+		if _, err := fields(entry, []string{"target", "value"}, []string{"target", "value"}); err != nil {
+			return err
+		}
+		return validSpeed(entry["value"])
 	default:
 		return fmt.Errorf("target %q is not supported", target)
+	}
+	return nil
+}
+
+// validSpeed accepts feet, or "speed" for the character's walking speed.
+func validSpeed(raw any) error {
+	if _, isInteger := integerIn(raw, 1, MaxFeet); !isInteger && raw != "speed" {
+		return fmt.Errorf(`must be a whole number of feet from 1 to %d, or "speed"`, MaxFeet)
 	}
 	return nil
 }

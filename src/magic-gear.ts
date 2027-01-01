@@ -6,19 +6,29 @@ import {
   dependentGroup,
   element,
   formIds,
+  formNumber,
   formText,
   formValues,
   idsField,
+  numberField,
   optionalChoiceField,
+  selectField,
+  textField,
 } from "./fields.js";
+import { damageLabels, section, type Hooks } from "./grants.js";
 import {
   armorTypes,
+  damageTypes,
   maxBonus,
+  maxFeet,
   weaponCategories,
   weaponProperties,
   weaponRanges,
   type BaseItem,
+  type DamageType,
+  type ExtraDamage,
   type Item,
+  type WeaponChanges,
 } from "./model.js";
 import { pickerOptions, type References } from "./references.js";
 
@@ -86,15 +96,12 @@ export function formBonus(data: FormData, name: string): number | number[] | und
 
 /**
  * What weapon or armor the item is: specific base records or any that match
- * filters, and the bonus. Only the controls for the current choice are shown;
- * reading takes the form's current values.
+ * filters, the bonus, and for a weapon how it differs from its base and what
+ * its hits add. Only the controls for the current choice are shown; reading
+ * takes the form's current values.
  */
-export function gearFields(
-  document: Document,
-  t: Translator,
-  item: Item,
-  references?: References,
-): HTMLElement {
+export function gearFields(hooks: Hooks, item: Item, references?: References): HTMLElement {
+  const { document, t } = hooks;
   const root = element(document, "div", "hb-gear");
   const base = item.baseItem,
     kind: Kind = base?.kind ?? "",
@@ -182,6 +189,81 @@ export function gearFields(
     references && pickerOptions(references.armor),
     { placeholder: "hide-armor", hint: t("Ids left out, separated by commas.") },
   );
+  const damageOptions = (none: string): (readonly [string, string])[] => [
+    ["", t(none)],
+    ...damageTypes.map((type) => [type, t(damageLabels[type])] as const),
+  ];
+  const added = base?.changes?.addProperties ?? [],
+    thrown = base?.changes?.thrownRange;
+  const addProperties = chipsField(
+    document,
+    t("Also has"),
+    "gearAddProperties",
+    added,
+    chips([...new Set([...weaponProperties, ...added])]),
+  );
+  const thrownRange = element(document, "div", "hb-row");
+  thrownRange.append(
+    numberField(document, t("Thrown range (ft)"), "gearThrownNormal", thrown?.normal, {
+      min: 1,
+      max: maxFeet,
+      placeholder: "20",
+    }),
+    numberField(document, t("Long range (ft)"), "gearThrownLong", thrown?.long, {
+      min: 1,
+      max: maxFeet,
+      placeholder: "60",
+    }),
+  );
+  const showThrown = (): void => {
+    thrownRange.hidden = ![...addProperties.querySelector("select")!.selectedOptions].some(
+      (entry) => entry.value === "thrown",
+    );
+  };
+  addProperties.addEventListener("change", showThrown);
+  showThrown();
+  const differs = element(document, "div", "hb-row");
+  differs.append(
+    selectField(
+      document,
+      t("Damage type"),
+      "gearDamageType",
+      base?.changes?.damageType ?? "",
+      damageOptions("As the base weapon"),
+    ),
+    addProperties,
+  );
+  const extra = section<ExtraDamage>(
+    hooks,
+    t("Extra damage"),
+    t("Add extra damage"),
+    base?.extraDamage ?? [],
+    (node, entry) => {
+      node.append(
+        textField(document, t("Damage"), "gearExtraDamage", entry?.damage ?? "1d6", {
+          maxLength: 5,
+          placeholder: "1d6",
+        }),
+        selectField(
+          document,
+          t("Damage type"),
+          "gearExtraType",
+          entry?.damageType ?? "",
+          damageOptions("As the weapon"),
+        ),
+        textField(document, t("Applies when"), "gearExtraWhen", entry?.when ?? "", {
+          maxLength: 200,
+          placeholder: t("For example against Undead; empty for every hit"),
+        }),
+      );
+      // The rows are read from the form, like every other field here.
+      return () => ({ damage: "" });
+    },
+  );
+  const weaponOnly = element(document, "div", "hb-gear");
+  const actions = element(document, "div", "hb-row-actions");
+  actions.append(extra.button);
+  weaponOnly.append(differs, thrownRange, extra.root, actions);
   const bonus = bonusField(document, t, "baseBonus", bonusesOf(base?.bonus));
   const choice = element(document, "div", "hb-row"),
     filters = element(document, "div", "hb-row");
@@ -197,6 +279,7 @@ export function gearFields(
     types,
     weaponExcept,
     armorExcept,
+    weaponOnly,
   );
   const why = which.querySelector(".hb-depends-why")!;
   const show = (): void => {
@@ -213,6 +296,7 @@ export function gearFields(
         chosen !== "weapon" || !filter;
     types.hidden = armorExcept.hidden = chosen !== "armor" || !filter;
     filters.hidden = chosen !== "weapon" || !filter;
+    weaponOnly.hidden = chosen !== "weapon";
   };
   // The form's own change listener marks the draft dirty and redraws the preview.
   kindField.addEventListener("change", show);
@@ -241,10 +325,43 @@ export function readGear(data: FormData): { baseItem?: BaseItem } {
     fields["except"] = present(formIds(data, "baseArmorExcept"));
   }
   fields["bonus"] = formBonus(data, "baseBonus");
+  if (weapon) {
+    fields["changes"] = readChanges(data);
+    fields["extraDamage"] = readExtraDamage(data);
+  }
   const baseItem = Object.fromEntries(
     Object.entries(fields).filter(([, value]) => value !== undefined),
   ) as unknown as BaseItem;
   return { baseItem };
+}
+
+function readChanges(data: FormData): WeaponChanges | undefined {
+  const damageType = formText(data, "gearDamageType") as DamageType | "",
+    addProperties = formValues(data, "gearAddProperties"),
+    normal = formNumber(data, "gearThrownNormal"),
+    long = formNumber(data, "gearThrownLong");
+  const ranged = addProperties.includes("thrown") && (normal !== undefined || long !== undefined);
+  const changes = {
+    ...(damageType ? { damageType } : {}),
+    ...(addProperties.length > 0 ? { addProperties } : {}),
+    ...(ranged ? { thrownRange: { normal: normal ?? long ?? 0, long: long ?? normal ?? 0 } } : {}),
+  };
+  return Object.keys(changes).length > 0 ? changes : undefined;
+}
+/** Each row sends its three fields in order. */
+function readExtraDamage(data: FormData): ExtraDamage[] | undefined {
+  const types = formValues(data, "gearExtraType"),
+    whens = formValues(data, "gearExtraWhen");
+  const rows = formValues(data, "gearExtraDamage").map((damage, index) => {
+    const damageType = types[index] as DamageType | "" | undefined,
+      when = whens[index]?.trim();
+    return {
+      damage: damage.trim().toLowerCase(),
+      ...(damageType ? { damageType } : {}),
+      ...(when ? { when } : {}),
+    };
+  });
+  return rows.length > 0 ? rows : undefined;
 }
 
 /** The preview line: "Weapon (longsword), +1 to attack and damage rolls". */
@@ -269,10 +386,40 @@ export function describeGear(
     which = t("{list}, except {except}", { list: which, except: names(base.except) });
   const bonus = bonusText(base.bonus);
   const params = { base: which, bonus };
-  if (!bonus) return [weapon ? t("Weapon ({base})", params) : t("Armor ({base})", params)];
+  if (!weapon)
+    return [
+      bonus ? t("Armor ({base}), {bonus} to Armor Class", params) : t("Armor ({base})", params),
+    ];
   return [
-    weapon
+    bonus
       ? t("Weapon ({base}), {bonus} to attack and damage rolls", params)
-      : t("Armor ({base}), {bonus} to Armor Class", params),
+      : t("Weapon ({base})", params),
+    ...describeChanges(base.changes, t),
+    ...(base.extraDamage ?? []).map((extra) => describeExtraDamage(extra, t)),
   ];
+}
+function describeChanges(changes: WeaponChanges | undefined, t: Translator): string[] {
+  const range = changes?.thrownRange;
+  return [
+    ...(changes?.damageType
+      ? [t("Deals {type} damage", { type: t(damageLabels[changes.damageType]) })]
+      : []),
+    ...(changes?.addProperties
+      ? [
+          t("Also has: {list}", {
+            list: changes.addProperties.map((id) => t(gearLabels[id] ?? id)).join(", "),
+          }),
+        ]
+      : []),
+    ...(range ? [t("Thrown {normal}/{long} ft", { normal: range.normal, long: range.long })] : []),
+  ];
+}
+function describeExtraDamage(extra: ExtraDamage, t: Translator): string {
+  const text = extra.damageType
+    ? t("+{damage} {type} damage", {
+        damage: extra.damage,
+        type: t(damageLabels[extra.damageType]),
+      })
+    : t("+{damage} damage", { damage: extra.damage });
+  return extra.when ? t("{text} ({when})", { text, when: extra.when }) : text;
 }

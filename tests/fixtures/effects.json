@@ -53,12 +53,19 @@
       { "name": "spells at will, at a cost and from a filtered choice", "grants": {"resources": [{"key": "charges", "name": "Charges", "fixed": 3, "recharge": "short"}], "spells": [{"ids": ["detect-magic", "light"], "atWill": true}, {"ids": ["fireball"], "resource": {"key": "charges", "cost": 3}}, {"ids": ["shield"], "resource": {"key": "charges"}}, {"id": "wizard-pick", "choose": 2, "maxSpellLevel": 2, "from": {"class": ["wizard"], "school": ["evocation"], "ids": ["misty-step"]}, "resource": "charges"}, {"id": "ritual-pick", "choose": 1, "spellLevel": 1, "from": {"ritual": true}, "atWill": true}, {"id": "any-cantrip", "choose": 1, "maxSpellLevel": 0}]} },
       { "name": "uses without spells", "grants": {"resources": [{"key": "uses", "name": "Destiny", "fixed": 1, "recharge": "long"}, {"key": "rerolls", "name": "Rerolls", "fixed": 100, "recharge": "short"}]} },
       { "name": "toggles with every modifier", "grants": {"activations": [{"id": "warding", "name": "Warding", "condition": "While you hold the shield", "modifiers": [{"target": "advantage", "on": "save", "abilities": ["DEX"]}, {"target": "resistance", "value": "cold"}, {"target": "damageImmunity", "value": "poison"}, {"target": "conditionImmunity", "value": "frightened"}, {"target": "sense", "key": "tremorsense", "value": 1000}]}, {"id": "keen", "name": "Keen eyes", "modifiers": [{"target": "senseBonus", "key": "darkvision", "add": 1}]}]} },
+      { "name": "speeds, always and while a toggle is on", "grants": {"speeds": {"climb": "speed", "swim": 40, "burrow": 10}, "activations": [{"id": "wings", "name": "Wings", "modifiers": [{"target": "flySpeed", "value": "speed"}, {"target": "burrowSpeed", "value": 20}]}]} },
       { "name": "passive resistances and immunities", "grants": {"resistances": ["acid", "thunder"], "damageImmunities": ["psychic"], "conditionImmunities": ["charmed", "exhaustion"]} },
       { "name": "a condition with an empty summary", "grants": {"conditions": [{"id": "fate-touched", "name": "Fate-Touched", "summary": ""}, {"id": "marked", "name": "Marked", "summary": "Level 1: nothing yet.\nLevel 2: the cards notice you."}]} }
     ],
     "invalid": [
       { "name": "nothing declared", "grants": {} },
-      { "name": "an unsupported field", "grants": {"speeds": {"fly": 30}} },
+      { "name": "an unsupported field", "grants": {"languages": ["Giant"]} },
+      { "name": "no speed named", "grants": {"speeds": {}} },
+      { "name": "a walking speed", "grants": {"speeds": {"walk": 30}} },
+      { "name": "a zero speed", "grants": {"speeds": {"fly": 0}} },
+      { "name": "a speed in words", "grants": {"speeds": {"fly": "fast"}} },
+      { "name": "a toggled speed without feet", "grants": {"activations": [{"id": "more", "name": "More", "modifiers": [{"target": "flySpeed"}]}]} },
+      { "name": "an over-long toggled speed", "grants": {"activations": [{"id": "more", "name": "More", "modifiers": [{"target": "swimSpeed", "value": 1001}]}]} },
       { "name": "an empty list", "grants": {"advantages": []} },
       { "name": "an advantage on an unknown roll", "grants": {"advantages": [{"on": "damage"}]} },
       { "name": "an advantage without a roll", "grants": {"advantages": [{"abilities": ["WIS"]}]} },
@@ -181,7 +188,9 @@
       { "kind": "weapon", "ranges": ["melee"], "properties": ["thrown"] },
       { "kind": "armor", "armorTypes": ["shield"], "bonus": 2 },
       { "kind": "armor", "armorTypes": ["medium", "heavy"], "except": ["hide-armor"], "bonus": [1, 2] },
-      { "kind": "armor" }
+      { "kind": "armor" },
+      { "kind": "weapon", "ids": ["longsword"], "extraDamage": [{ "damage": "2d6", "damageType": "fire", "when": "while ablaze" }, { "damage": "3" }] },
+      { "kind": "weapon", "ids": ["warhammer"], "bonus": 3, "changes": { "damageType": "force", "addProperties": ["thrown"], "thrownRange": { "normal": 20, "long": 60 } } }
     ],
     "invalid": [
       {},
@@ -202,7 +211,20 @@
       { "kind": "weapon", "bonus": "1" },
       { "kind": "weapon", "bonus": 1.5 },
       { "kind": "weapon", "bonus": null },
-      { "kind": "weapon", "material": "silver" }
+      { "kind": "weapon", "material": "silver" },
+      { "kind": "weapon", "changes": {} },
+      { "kind": "weapon", "changes": { "damageType": "holy" } },
+      { "kind": "weapon", "changes": { "addProperties": [] } },
+      { "kind": "weapon", "changes": { "mastery": "sap" } },
+      { "kind": "weapon", "changes": { "thrownRange": { "normal": 60, "long": 1001 } } },
+      { "kind": "weapon", "extraDamage": [] },
+      { "kind": "weapon", "extraDamage": [{ "damageType": "fire" }] },
+      { "kind": "weapon", "extraDamage": [{ "damage": "1d7" }] },
+      { "kind": "weapon", "extraDamage": [{ "damage": "d6" }] },
+      { "kind": "weapon", "extraDamage": [{ "damage": "1d6", "damageType": "holy" }] },
+      { "kind": "weapon", "extraDamage": [{ "damage": "1d6", "when": "two\nlines" }] },
+      { "kind": "armor", "extraDamage": [{ "damage": "1d6" }] },
+      { "kind": "armor", "changes": { "damageType": "fire" } }
     ]
   },
   "spellcastingFoci": {

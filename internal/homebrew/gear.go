@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 )
 
@@ -14,6 +15,9 @@ import (
 const (
 	MaxBaseIDs = 20
 	MaxBonus   = 5
+	MaxFeet    = 1000
+
+	maxExtraDamage = 10
 )
 
 var (
@@ -24,16 +28,47 @@ var (
 )
 
 // BaseItem is the weapon or armor a magic item is: fixed base record ids, or
-// filters over every record of its kind, and a bonus.
+// filters over every record of its kind, and a bonus. A weapon may also differ
+// from its base and add damage to its hits.
 type BaseItem struct {
-	Kind       string   `json:"kind"`
-	IDs        []string `json:"ids,omitempty"`
-	Categories []string `json:"categories,omitempty"`
-	Ranges     []string `json:"ranges,omitempty"`
-	Properties []string `json:"properties,omitempty"`
-	ArmorTypes []string `json:"armorTypes,omitempty"`
-	Except     []string `json:"except,omitempty"`
-	Bonus      *Bonus   `json:"bonus,omitempty"`
+	Kind        string         `json:"kind"`
+	IDs         []string       `json:"ids,omitempty"`
+	Categories  []string       `json:"categories,omitempty"`
+	Ranges      []string       `json:"ranges,omitempty"`
+	Properties  []string       `json:"properties,omitempty"`
+	ArmorTypes  []string       `json:"armorTypes,omitempty"`
+	Except      []string       `json:"except,omitempty"`
+	Bonus       *Bonus         `json:"bonus,omitempty"`
+	Changes     *WeaponChanges `json:"changes,omitempty"`
+	ExtraDamage []ExtraDamage  `json:"extraDamage,omitempty"`
+}
+
+// WeaponChanges are what a magic weapon has instead of, or beside, its base's
+// fields.
+type WeaponChanges struct {
+	DamageType    *string      `json:"damageType,omitempty"`
+	AddProperties []string     `json:"addProperties,omitempty"`
+	ThrownRange   *ThrownRange `json:"thrownRange,omitempty"`
+}
+
+// ThrownRange is a thrown weapon's normal and long range in feet.
+type ThrownRange struct {
+	Normal int `json:"normal"`
+	Long   int `json:"long"`
+}
+
+// ExtraDamage is damage a weapon's hits add; without a damage type it is the
+// weapon's, and When says on which hits it counts.
+type ExtraDamage struct {
+	Damage     string  `json:"damage"`
+	DamageType *string `json:"damageType,omitempty"`
+	When       *string `json:"when,omitempty"`
+}
+
+// Mechanical reports whether the base declares something to automate; a
+// text-only item may still name its base.
+func (base *BaseItem) Mechanical() bool {
+	return base != nil && (base.Bonus != nil || base.Changes != nil || base.ExtraDamage != nil)
 }
 
 // Bonus is one bonus, or a list the player picks from. It encodes as it was
@@ -103,8 +138,55 @@ func ValidateBaseItem(base BaseItem) error {
 	if base.IDs != nil && (base.Categories != nil || base.Ranges != nil || base.Properties != nil || base.ArmorTypes != nil || base.Except != nil) {
 		return errors.New("name the base records or filter them, not both")
 	}
+	if base.Kind == "armor" && (base.Changes != nil || base.ExtraDamage != nil) {
+		return errors.New("only a weapon has changes and extra damage")
+	}
+	if base.Changes != nil {
+		if err := validateWeaponChanges(*base.Changes); err != nil {
+			return err
+		}
+	}
+	if err := validateExtraDamage(base.ExtraDamage); err != nil {
+		return err
+	}
 	if base.Bonus != nil {
 		return validateBonus(*base.Bonus)
+	}
+	return nil
+}
+
+func validateWeaponChanges(changes WeaponChanges) error {
+	if changes.DamageType == nil && changes.AddProperties == nil && changes.ThrownRange == nil {
+		return errors.New("a weapon's changes must declare something; leave them out instead")
+	}
+	if changes.DamageType != nil && !slices.Contains(DamageTypes, *changes.DamageType) {
+		return errors.New("choose a damage type")
+	}
+	if !baseList(changes.AddProperties, 20, ValidID) {
+		return errors.New("name added weapon properties by id, each once")
+	}
+	if thrown := changes.ThrownRange; thrown != nil && (thrown.Normal < 1 || thrown.Long < thrown.Normal || thrown.Long > MaxFeet) {
+		return fmt.Errorf("a thrown range is two whole numbers of feet up to %d, the long one not shorter", MaxFeet)
+	}
+	return nil
+}
+
+var damagePattern = regexp.MustCompile(`^[1-9][0-9]?(?:d(?:4|6|8|10|12))?$`)
+
+func validateExtraDamage(extra []ExtraDamage) error {
+	if extra != nil && len(extra) == 0 || len(extra) > maxExtraDamage {
+		return fmt.Errorf("a weapon has 1 to %d extra damage entries", maxExtraDamage)
+	}
+	for index, entry := range extra {
+		if !damagePattern.MatchString(entry.Damage) {
+			return fmt.Errorf("extra damage %d: give dice such as 1d6, or a whole number", index+1)
+		}
+		if entry.DamageType != nil && !slices.Contains(DamageTypes, *entry.DamageType) {
+			return fmt.Errorf("extra damage %d: choose a damage type", index+1)
+		}
+		if entry.When != nil && !validName(*entry.When, 200) {
+			return fmt.Errorf("extra damage %d: when must be one line of at most 200 characters", index+1)
+		}
 	}
 	return nil
 }

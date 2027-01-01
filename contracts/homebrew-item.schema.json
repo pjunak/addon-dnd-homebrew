@@ -33,11 +33,11 @@
     { "$ref": "homebrew-effects.schema.json#/$defs/focusRules" },
     {
       "if": { "properties": { "characterMechanics": { "const": "narrative" } } },
-      "then": { "properties": { "characterEffects": { "maxItems": 0 } }, "not": { "anyOf": [{ "required": ["grants"] }, { "required": ["baseItem"], "properties": { "baseItem": { "required": ["bonus"] } } }, { "required": ["spellcastingFocus"] }] } }
+      "then": { "properties": { "characterEffects": { "maxItems": 0 } }, "not": { "anyOf": [{ "required": ["grants"] }, { "required": ["baseItem"], "properties": { "baseItem": { "$ref": "homebrew-common.schema.json#/$defs/mechanicalBase" } } }, { "required": ["spellcastingFocus"] }] } }
     },
     {
       "if": { "properties": { "characterMechanics": { "const": "complete" } } },
-      "then": { "anyOf": [{ "properties": { "characterEffects": { "minItems": 1 } } }, { "required": ["grants"] }, { "required": ["baseItem"], "properties": { "baseItem": { "required": ["bonus"] } } }, { "required": ["spellcastingFocus"] }] }
+      "then": { "anyOf": [{ "properties": { "characterEffects": { "minItems": 1 } } }, { "required": ["grants"] }, { "required": ["baseItem"], "properties": { "baseItem": { "$ref": "homebrew-common.schema.json#/$defs/mechanicalBase" } } }, { "required": ["spellcastingFocus"] }] }
     }
   ]
 }

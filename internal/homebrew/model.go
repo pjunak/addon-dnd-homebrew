@@ -361,11 +361,11 @@ func ValidatePublished(published Published) error {
 }
 
 // ValidateMechanics mirrors the Engine's item gate: "complete" needs at least
-// one supported effect, allowlisted grants, a weapon or armor bonus or a
-// spellcasting focus; "narrative" declares none of them, though it may name
+// one supported effect, allowlisted grants, a weapon or armor bonus, a
+// weapon's changes or extra damage, or a spellcasting focus; "narrative" declares none of them, though it may name
 // its base. A nil grants map, base or focus means the field is absent.
 func ValidateMechanics(mechanics string, effects []Effect, grants map[string]any, base *BaseItem, focus *SpellcastingFocus) error {
-	bonus := base != nil && base.Bonus != nil || focus != nil
+	bonus := base.Mechanical() || focus != nil
 	switch mechanics {
 	case "narrative":
 		if len(effects) > 0 || grants != nil || bonus {

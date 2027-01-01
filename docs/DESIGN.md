@@ -166,7 +166,8 @@ collections untouched.
   sheet's display. Grants need Engine 5.4.0; an older Engine ignores them. A
   weapon or armor base (`baseItem`) follows the Engine's magic weapons and
   armor contract (`internal/rules/magic_gear.go`), with at most 20 ids and
-  bonuses up to +5, and needs Engine 6.1.0. Spell attack and save DC effects
+  bonuses up to +5, and needs Engine 6.1.0. A weapon's changes and extra
+  damage, and speeds, need Engine 6.11.0. Spell attack and save DC effects
   need Engine 6.2.0. A spellcasting focus (`spellcastingFocus`) follows the
   Engine's `internal/rules/spellcasting_focus.go`, takes its bonus from
   exactly one of its `baseItem` and itself, and needs Engine 6.3.0.

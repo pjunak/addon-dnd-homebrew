@@ -120,7 +120,13 @@ export const modifierTargets = [
   "resistance",
   "conditionImmunity",
   "damageImmunity",
+  "flySpeed",
+  "swimSpeed",
+  "climbSpeed",
+  "burrowSpeed",
 ] as const;
+/** The movement an item may give besides walking. */
+export const speedModes = ["fly", "swim", "climb", "burrow"] as const;
 /** Every grants field, in the order a published record lists them. */
 export const grantFields = [
   "advantages",
@@ -131,6 +137,7 @@ export const grantFields = [
   "resistances",
   "damageImmunities",
   "conditionImmunities",
+  "speeds",
   "conditions",
 ] as const;
 
@@ -143,6 +150,9 @@ export type DamageType = (typeof damageTypes)[number];
 export type ConditionId = (typeof conditionIds)[number];
 export type SpellSchool = (typeof spellSchools)[number];
 export type Rarity = (typeof rarities)[number];
+export type SpeedMode = (typeof speedModes)[number];
+/** Feet, or "speed" for the character's walking speed. */
+export type Speed = number | "speed";
 export type BodyPlacement = (typeof bodyPlacements)[number];
 export type Mechanics = "complete" | "narrative";
 
@@ -188,6 +198,8 @@ export const weaponProperties = [
 ] as const;
 const maxBaseIds = 20;
 export const maxBonus = 5;
+export const maxFeet = 1000;
+const maxExtraDamage = 10;
 /** What a spellcasting focus's bonus may raise: the Engine's spell effect targets. */
 export const focusTargets = ["spellAttack", "spellSaveDC"] as const;
 export const importFormat = "dnd-homebrew";
@@ -238,7 +250,8 @@ export type Modifier =
   | { readonly target: "sense"; readonly key: string; readonly value: number }
   | { readonly target: "senseBonus"; readonly key: string; readonly add: number }
   | { readonly target: "resistance" | "damageImmunity"; readonly value: DamageType }
-  | { readonly target: "conditionImmunity"; readonly value: ConditionId };
+  | { readonly target: "conditionImmunity"; readonly value: ConditionId }
+  | { readonly target: `${SpeedMode}Speed`; readonly value: Speed };
 /** A toggle the player switches on the sheet. */
 export interface Activation {
   readonly id: string;
@@ -262,6 +275,7 @@ export interface Grants {
   readonly resistances?: readonly DamageType[];
   readonly damageImmunities?: readonly DamageType[];
   readonly conditionImmunities?: readonly ConditionId[];
+  readonly speeds?: Readonly<Partial<Record<SpeedMode, Speed>>>;
   readonly conditions?: readonly GrantedCondition[];
 }
 export interface ItemSet {
@@ -305,7 +319,8 @@ export type AttunementRequirement =
   | { readonly text: string };
 /**
  * The weapon or armor a magic item is: fixed base record ids, or filters over
- * every record of its kind, and a bonus (a list lets the player pick).
+ * every record of its kind, and a bonus (a list lets the player pick). A
+ * weapon may also differ from its base and add damage to its hits.
  */
 export interface BaseItem {
   readonly kind: (typeof baseItemKinds)[number];
@@ -316,6 +331,22 @@ export interface BaseItem {
   readonly armorTypes?: readonly (typeof armorTypes)[number][];
   readonly except?: readonly string[];
   readonly bonus?: number | readonly number[];
+  readonly changes?: WeaponChanges;
+  readonly extraDamage?: readonly ExtraDamage[];
+}
+/** What a magic weapon has instead of, or beside, its base's fields. */
+export interface WeaponChanges {
+  readonly damageType?: DamageType;
+  readonly addProperties?: readonly string[];
+  readonly thrownRange?: { readonly normal: number; readonly long: number };
+}
+/** Damage a hit adds; without a damage type it is the weapon's. */
+export interface ExtraDamage {
+  /** Dice such as "1d6", or a whole number. */
+  readonly damage: string;
+  readonly damageType?: DamageType;
+  /** On which hits it counts. */
+  readonly when?: string;
 }
 /**
  * A spellcasting focus: its magic bonus also raises spell attack rolls, spell
@@ -504,7 +535,7 @@ export function mechanicsProblem(
   baseItem?: BaseItem,
   focus?: SpellcastingFocus,
 ): Problem | undefined {
-  const bonus = baseItem?.bonus !== undefined || focus !== undefined;
+  const bonus = mechanicalBase(baseItem) || focus !== undefined;
   if (mechanics === "narrative")
     return effects.length > 0 || grants !== undefined || bonus
       ? problem("A text-only item cannot have effects, properties or a bonus.")
@@ -746,7 +777,17 @@ function modifierProblem(value: unknown): Problem | undefined {
       return oneOf(conditionIds, value["value"]) ? undefined : problem("Choose a condition.");
     return oneOf(damageTypes, value["value"]) ? undefined : problem("Choose a damage type.");
   }
+  if (speedModes.some((mode) => target === `${mode}Speed`))
+    return exactFields(value, ["target", "value"]) ?? speedProblem(value["value"]);
   return problem("Choose a supported change.");
+}
+
+function speedProblem(value: unknown): Problem | undefined {
+  return value === "speed" || isInteger(value, 1, maxFeet)
+    ? undefined
+    : problem("A speed is a whole number of feet from 1 to {count}, or the walking speed.", {
+        count: maxFeet,
+      });
 }
 
 function activationProblem(value: unknown): Problem | undefined {
@@ -861,6 +902,17 @@ export function grantsProblem(value: unknown): Problem | undefined {
     !choices(value["conditionImmunities"], conditionIds)
   )
     return problem("Choose distinct conditions.");
+  if (value["speeds"] !== undefined) {
+    const speeds = value["speeds"];
+    if (!isRecord(speeds) || Object.keys(speeds).length === 0)
+      return problem("Name a fly, swim, climb or burrow speed.");
+    for (const [mode, speed] of Object.entries(speeds)) {
+      const failure = oneOf(speedModes, mode)
+        ? speedProblem(speed)
+        : problem("Name a fly, swim, climb or burrow speed.");
+      if (failure) return failure;
+    }
+  }
   if (value["conditions"] !== undefined) {
     const list = entries(value["conditions"], "conditions", 10);
     if (!Array.isArray(list)) return list;
@@ -1000,7 +1052,17 @@ export function baseItemProblem(value: unknown): Problem | undefined {
   const shape = exactFields(
     value,
     ["kind"],
-    ["ids", "categories", "ranges", "properties", "armorTypes", "except", "bonus"],
+    [
+      "ids",
+      "categories",
+      "ranges",
+      "properties",
+      "armorTypes",
+      "except",
+      "bonus",
+      "changes",
+      "extraDamage",
+    ],
   );
   if (shape) return shape;
   const base = value as Json,
@@ -1031,7 +1093,67 @@ export function baseItemProblem(value: unknown): Problem | undefined {
     )
   )
     return problem("Name the base records or filter them, not both.");
-  return base["bonus"] === undefined ? undefined : bonusProblem(base["bonus"]);
+  if (!weapon && (base["changes"] !== undefined || base["extraDamage"] !== undefined))
+    return problem("Only a weapon differs from its base or adds damage.");
+  return (
+    (base["changes"] === undefined ? undefined : weaponChangesProblem(base["changes"])) ??
+    (base["extraDamage"] === undefined ? undefined : extraDamageProblem(base["extraDamage"])) ??
+    (base["bonus"] === undefined ? undefined : bonusProblem(base["bonus"]))
+  );
+}
+
+/** Whether a base declares something to automate; a text-only item may still name its base. */
+function mechanicalBase(base: unknown): boolean {
+  return (
+    isRecord(base) && ["bonus", "changes", "extraDamage"].some((field) => base[field] !== undefined)
+  );
+}
+
+function weaponChangesProblem(value: unknown): Problem | undefined {
+  const shape = exactFields(value, [], ["damageType", "addProperties", "thrownRange"]);
+  if (shape) return shape;
+  const changes = value as Json,
+    thrown = changes["thrownRange"];
+  if (Object.keys(changes).length === 0)
+    return problem("Say how the weapon differs from its base, or leave it out.");
+  if (changes["damageType"] !== undefined && !oneOf(damageTypes, changes["damageType"]))
+    return problem("Choose a damage type.");
+  if (!baseList(changes["addProperties"], 20, validId))
+    return problem("Name added weapon properties by id, each once.");
+  if (thrown === undefined) return undefined;
+  const range = exactFields(thrown, ["normal", "long"]);
+  if (range) return range;
+  const { normal, long } = thrown as Json;
+  return isInteger(normal, 1, maxFeet) && isInteger(long, normal as number, maxFeet)
+    ? undefined
+    : problem("Give a thrown range in feet, up to {count}; the long range is not shorter.", {
+        count: maxFeet,
+      });
+}
+
+const damagePattern = /^[1-9][0-9]?(?:d(?:4|6|8|10|12))?$/u;
+
+function extraDamageProblem(value: unknown): Problem | undefined {
+  if (!Array.isArray(value) || value.length === 0 || value.length > maxExtraDamage)
+    return problem("A weapon has 1 to {count} extra damage entries.", { count: maxExtraDamage });
+  for (const [index, entry] of value.entries()) {
+    const failure =
+      exactFields(entry, ["damage"], ["damageType", "when"]) ??
+      extraDamageEntryProblem(entry as Json);
+    if (failure)
+      return problem("Extra damage {position}: {problem}", positioned(index + 1, failure));
+  }
+  return undefined;
+}
+function extraDamageEntryProblem(entry: Json): Problem | undefined {
+  const damage = entry["damage"];
+  if (typeof damage !== "string" || !damagePattern.test(damage))
+    return problem("Give dice such as 1d6, or a whole number.");
+  if (entry["damageType"] !== undefined && !oneOf(damageTypes, entry["damageType"]))
+    return problem("Choose a damage type.");
+  return entry["when"] === undefined || validName(entry["when"], 200)
+    ? undefined
+    : problem("The situation is one line of at most 200 characters.");
 }
 
 /** A magic bonus: one whole number from 1 to maxBonus, or a list of distinct ones to pick from. */
@@ -1379,7 +1501,7 @@ export function mechanicsOf(
 ): Mechanics {
   return effects.length > 0 ||
     grants !== undefined ||
-    (isRecord(baseItem) && baseItem["bonus"] !== undefined) ||
+    mechanicalBase(baseItem) ||
     focus !== undefined
     ? "complete"
     : "narrative";

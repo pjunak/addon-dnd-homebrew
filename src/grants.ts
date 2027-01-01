@@ -20,9 +20,11 @@ import {
   damageTypes,
   freeId,
   grantFields,
+  maxFeet,
   modifierTargets,
   skills,
   slug,
+  speedModes,
   spellSchools,
   titleOf,
   type Ability,
@@ -37,6 +39,8 @@ import {
   type Grants,
   type Modifier,
   type Skill,
+  type Speed,
+  type SpeedMode,
   type SpellFilter,
   type SpellGrant,
   type SpellSchool,
@@ -107,6 +111,10 @@ const modifierLabels: Readonly<Record<ModifierTarget, string>> = {
   resistance: "Resistance",
   damageImmunity: "Damage immunity",
   conditionImmunity: "Condition immunity",
+  flySpeed: "Fly Speed",
+  swimSpeed: "Swim Speed",
+  climbSpeed: "Climb Speed",
+  burrowSpeed: "Burrow Speed",
 };
 type Rest = GrantResource["recharge"];
 const rechargeLabels: Readonly<Record<Rest, string>> = {
@@ -234,7 +242,18 @@ function describeModifier(modifier: Modifier, t: Translator): string {
       return t("Condition immunity: {conditions}", {
         conditions: t(conditionLabels[modifier.value]),
       });
+    case "flySpeed":
+    case "swimSpeed":
+    case "climbSpeed":
+    case "burrowSpeed":
+      return describeSpeed(modifier.target, modifier.value, t);
   }
+}
+function describeSpeed(target: `${SpeedMode}Speed`, speed: Speed, t: Translator): string {
+  const name = t(modifierLabels[target]);
+  return speed === "speed"
+    ? t("{name} equal to the walking speed", { name })
+    : t("{name} {range} ft", { name, range: speed });
 }
 function describeActivation(activation: Activation, t: Translator): string {
   const name = activation.condition
@@ -281,6 +300,10 @@ export function describeGrants(grants: Grants | undefined, t: Translator): strin
           }),
         ]
       : []),
+    ...speedModes.flatMap((mode) => {
+      const speed = grants.speeds?.[mode];
+      return speed === undefined ? [] : [describeSpeed(`${mode}Speed`, speed, t)];
+    }),
     ...(grants.conditions ?? []).map((entry) => describeCondition(entry, t)),
   ];
 }
@@ -290,7 +313,7 @@ export function describeGrants(grants: Grants | undefined, t: Translator): strin
 export interface GrantsEditor {
   /** The rows: advantages, uses, spells and toggles. */
   readonly root: HTMLElement;
-  /** Resistances and immunities, picked rather than added. */
+  /** Resistances, immunities and speeds, picked rather than added. */
   readonly passive: HTMLElement;
   /** The buttons that add a row to each list, for the owner to place together. */
   readonly adders: readonly HTMLButtonElement[];
@@ -301,7 +324,7 @@ interface Row<T> {
   readonly node: HTMLElement;
   read(): T;
 }
-interface Hooks {
+export interface Hooks {
   readonly document: Document;
   readonly t: Translator;
   readonly changed: () => void;
@@ -329,7 +352,7 @@ function checked(node: HTMLElement, name: string): boolean {
  * One list of rows under a heading, and the button that adds a row, which the
  * owner places; every row ends with its Remove button.
  */
-function section<T>(
+export function section<T>(
   hooks: Hooks,
   title: string,
   addLabel: string,
@@ -500,7 +523,29 @@ function modifierFields(hooks: Hooks, modifier: Modifier, redraw: () => void): H
           conditionIds.map((id) => [id, t(conditionLabels[id])] as const),
         ),
       ];
+    case "flySpeed":
+    case "swimSpeed":
+    case "climbSpeed":
+    case "burrowSpeed":
+      return [speedField(document, t, t("Distance (ft)"), "change-speed", modifier.value)];
   }
+}
+/** A speed in feet; left empty it is the walking speed. */
+function speedField(
+  document: Document,
+  t: Translator,
+  label: string,
+  name: string,
+  speed: Speed | undefined,
+): HTMLLabelElement {
+  return numberField(document, label, name, speed === "speed" ? undefined : speed, {
+    min: 1,
+    max: maxFeet,
+    placeholder: t("Walking speed"),
+  });
+}
+function readSpeed(node: HTMLElement, name: string): Speed {
+  return value(node, name) === "" ? "speed" : count(node, name);
 }
 function readModifier(node: HTMLElement): Modifier {
   const target = value(node, "change-target") as ModifierTarget;
@@ -516,6 +561,11 @@ function readModifier(node: HTMLElement): Modifier {
       return { target, value: value(node, "change-damage") as DamageType };
     case "conditionImmunity":
       return { target, value: value(node, "change-condition") as ConditionId };
+    case "flySpeed":
+    case "swimSpeed":
+    case "climbSpeed":
+    case "burrowSpeed":
+      return { target, value: readSpeed(node, "change-speed") };
   }
 }
 /** A new change of `target`, keeping the sense or damage type it replaces. */
@@ -538,6 +588,11 @@ function defaultModifier(target: ModifierTarget, previous?: Modifier): Modifier 
       return { target, value: damage };
     case "conditionImmunity":
       return { target, value: "charmed" };
+    case "flySpeed":
+    case "swimSpeed":
+    case "climbSpeed":
+    case "burrowSpeed":
+      return { target, value: "speed" };
   }
 }
 function castOf(spell: SpellGrant): Pick<SpellGrant, "atWill" | "resource"> {
@@ -547,7 +602,8 @@ function castOf(spell: SpellGrant): Pick<SpellGrant, "atWill" | "resource"> {
 
 /**
  * Rows for the grants the Engine reads from an item: advantages, uses,
- * spells with a spellcasting ability, toggles, resistances and immunities.
+ * spells with a spellcasting ability, toggles, resistances, immunities and
+ * speeds.
  * `useName` names a new use, and a use left without a name, after the item.
  */
 export function grantsEditor(
@@ -942,6 +998,31 @@ export function grantsEditor(
       conditionIds.map((id) => [id, t(conditionLabels[id])] as const),
     ),
   );
+  // Each chosen speed shows its own distance.
+  const speedChips = chipsField(
+    document,
+    t("Speeds"),
+    "grant-speeds",
+    Object.keys(source.speeds ?? {}),
+    speedModes.map((mode) => [mode, t(modifierLabels[`${mode}Speed`])] as const),
+  );
+  const distances = speedModes.map((mode) =>
+    speedField(
+      document,
+      t,
+      t("{name} (ft)", { name: t(modifierLabels[`${mode}Speed`]) }),
+      `grant-speed-${mode}`,
+      source.speeds?.[mode],
+    ),
+  );
+  const showDistances = (): void => {
+    const chosen = selected(passive, "grant-speeds");
+    for (const [index, mode] of speedModes.entries())
+      distances[index]!.hidden = !chosen.includes(mode);
+  };
+  passive.append(speedChips, ...distances);
+  speedChips.addEventListener("change", showDistances);
+  showDistances();
 
   root.append(advantages.root, uses.root, spells.root, toggles.root);
   return {
@@ -959,6 +1040,10 @@ export function grantsEditor(
             : choice === "choose"
               ? { id: playerChoiceId, choose: [...mentalAbilities] }
               : { fixed: choice as Ability };
+      const speeds = selected(passive, "grant-speeds").map((mode) => [
+        mode,
+        readSpeed(passive, `grant-speed-${mode}`),
+      ]);
       const fields: Record<string, unknown> = {
         advantages: advantages.rows.map((row) => row.read()),
         castingAbility,
@@ -968,6 +1053,7 @@ export function grantsEditor(
         resistances: selected(passive, "grant-resistances"),
         damageImmunities: selected(passive, "grant-damage-immunities"),
         conditionImmunities: selected(passive, "grant-condition-immunities"),
+        speeds: speeds.length > 0 ? Object.fromEntries(speeds) : undefined,
       };
       const kept = grantFields.filter(
         (field) =>
